@@ -9,6 +9,10 @@
  * pixel-identical and font-independent. Raster formats (PNG/JPG/WebP/ICO)
  * are produced in the browser by rasterising the SVG.
  *
+ * Colour: every item carries both an sRGB hex (screen formats) and a CMYK
+ * quadruple 0–100 (print formats). CMYK defaults to a naive conversion of the
+ * hex value and can be overridden per colour with curated print values.
+ *
  * Grid: the symbol is a 32 × 32 unit square. The wordmark shares its
  * baseline (y = 24) and uses a 3-unit monoline stroke with round caps.
  */
@@ -199,6 +203,34 @@
     return { width: x - TRACK, top: 8, bottom: 24, strokes, fills };
   }
 
+  // ─── CMYK helpers ──────────────────────────────────────────────────────────
+  // Device-independent approximation (no ICC profile). Good starting point;
+  // for exact brand print colours set curated values via opts.cmyk.
+  function hexToCmyk(hex) {
+    let h = String(hex).replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const v = parseInt(h.slice(0, 6), 16);
+    const r = ((v >> 16) & 255) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
+    const k = 1 - Math.max(r, g, b);
+    if (k >= 1) return [0, 0, 0, 100];
+    const f = (x) => Math.round(((1 - x - k) / (1 - k)) * 100);
+    return [f(r), f(g), f(b), Math.round(k * 100)];
+  }
+
+  // On-screen preview of a CMYK value (same naive model, inverse).
+  function cmykToHex(cmyk) {
+    const [c, m, y, k] = cmyk.map((x) => Math.min(100, Math.max(0, +x || 0)) / 100);
+    const ch = (x) => Math.round(255 * (1 - x) * (1 - k)).toString(16).padStart(2, '0');
+    return ('#' + ch(c) + ch(m) + ch(y)).toUpperCase();
+  }
+
+  function cmykOf(key, o) {
+    const manual = o.cmyk && o.cmyk[key];
+    return Array.isArray(manual) && manual.length === 4
+      ? manual.map((x) => Math.min(100, Math.max(0, +x || 0)))
+      : hexToCmyk(o[key]);
+  }
+
   // ─── Scene builder ─────────────────────────────────────────────────────────
   /**
    * opts: {
@@ -206,9 +238,11 @@
    *   mark, symbol, wordmark, background: hex colours,
    *   transparent: bool, knockout: bool,
    *   radius: 0–16 (symbol corner radius, 16 = circle),
-   *   padding: clear space around the logo in % of logo height (0–100)
+   *   padding: clear space around the logo in % of logo height (0–100),
+   *   cmyk: { mark?, symbol?, wordmark?, background?: [c,m,y,k] } manual print values
    * }
-   * returns { width, height, items:[{type:'fill'|'stroke', color, path, evenodd?, width?}] }
+   * returns { width, height, background, backgroundCmyk,
+   *           items:[{type:'fill'|'stroke', color, cmyk, path, evenodd?, width?}] }
    */
   function buildScene(input) {
     const o = Object.assign({}, PRESETS.brand, {
@@ -216,20 +250,21 @@
     }, input || {});
     const items = [];
     const wm = wordmark('devl.dev');
+    const C = { mark: cmykOf('mark', o), symbol: cmykOf('symbol', o), wordmark: cmykOf('wordmark', o) };
 
     const addMark = (dx, dy) => {
       const square = translate(roundedRect(0, 0, MARK, MARK, o.radius), dx, dy);
       const d = translate(letterD(), dx, dy);
       if (o.knockout) {
-        items.push({ type: 'fill', color: o.mark, path: square.concat(d), evenodd: true });
+        items.push({ type: 'fill', color: o.mark, cmyk: C.mark, path: square.concat(d), evenodd: true });
       } else {
-        items.push({ type: 'fill', color: o.mark, path: square });
-        items.push({ type: 'fill', color: o.symbol, path: d, evenodd: true });
+        items.push({ type: 'fill', color: o.mark, cmyk: C.mark, path: square });
+        items.push({ type: 'fill', color: o.symbol, cmyk: C.symbol, path: d, evenodd: true });
       }
     };
     const addWord = (dx, dy) => {
-      wm.strokes.forEach((p) => items.push({ type: 'stroke', color: o.wordmark, width: SW, path: translate(p, dx, dy) }));
-      wm.fills.forEach((p) => items.push({ type: 'fill', color: o.wordmark, path: translate(p, dx, dy) }));
+      wm.strokes.forEach((p) => items.push({ type: 'stroke', color: o.wordmark, cmyk: C.wordmark, width: SW, path: translate(p, dx, dy) }));
+      wm.fills.forEach((p) => items.push({ type: 'fill', color: o.wordmark, cmyk: C.wordmark, path: translate(p, dx, dy) }));
     };
 
     let w, h;
@@ -257,6 +292,7 @@
       width: w + pad * 2,
       height: h + pad * 2,
       background: o.transparent ? null : o.background,
+      backgroundCmyk: o.transparent ? null : cmykOf('background', o),
       items: shifted,
     };
   }
@@ -297,8 +333,20 @@
   }
 
   // Shared PostScript-style drawing ops; dialect = 'pdf' | 'eps'
-  function drawOps(scene, scale, dialect) {
+  // colorMode = 'rgb' (DeviceRGB) | 'cmyk' (DeviceCMYK, for print)
+  function drawOps(scene, scale, dialect, colorMode) {
     const pdf = dialect === 'pdf';
+    const cmyk = colorMode === 'cmyk';
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    // op: 'fill' | 'stroke'
+    const colorOp = (hex, q, op) => {
+      if (cmyk) {
+        const v = q.map((x) => r3(x / 100)).join(' ');
+        return pdf ? `${v} ${op === 'fill' ? 'k' : 'K'}` : `${v} setcmykcolor`;
+      }
+      const v = hexToRgb(hex).join(' ');
+      return pdf ? `${v} ${op === 'fill' ? 'rg' : 'RG'}` : `${v} setrgbcolor`;
+    };
     const W = scene.width * scale, Hh = scene.height * scale;
     const out = [];
     const P = (x, y) => `${n(x * scale)} ${n(Hh - y * scale)}`; // flip y
@@ -312,33 +360,37 @@
     }).join('\n');
 
     if (scene.background) {
-      const [r, g, b] = hexToRgb(scene.background);
-      out.push(pdf ? `${r} ${g} ${b} rg\n0 0 ${n(W)} ${n(Hh)} re f`
-                   : `${r} ${g} ${b} setrgbcolor\nnewpath 0 0 moveto ${n(W)} 0 lineto ${n(W)} ${n(Hh)} lineto 0 ${n(Hh)} lineto closepath fill`);
+      const col = colorOp(scene.background, scene.backgroundCmyk || hexToCmyk(scene.background), 'fill');
+      out.push(pdf ? `${col}\n0 0 ${n(W)} ${n(Hh)} re f`
+                   : `${col}\nnewpath 0 0 moveto ${n(W)} 0 lineto ${n(W)} ${n(Hh)} lineto 0 ${n(Hh)} lineto closepath fill`);
     }
     for (const it of scene.items) {
-      const [r, g, b] = hexToRgb(it.color);
+      const q = it.cmyk || hexToCmyk(it.color);
       if (it.type === 'fill') {
-        out.push(pdf ? `${r} ${g} ${b} rg\n${pathOps(it.path)}\n${it.evenodd ? 'f*' : 'f'}`
-                     : `${r} ${g} ${b} setrgbcolor\nnewpath\n${pathOps(it.path)}\n${it.evenodd ? 'eofill' : 'fill'}`);
+        const col = colorOp(it.color, q, 'fill');
+        out.push(pdf ? `${col}\n${pathOps(it.path)}\n${it.evenodd ? 'f*' : 'f'}`
+                     : `${col}\nnewpath\n${pathOps(it.path)}\n${it.evenodd ? 'eofill' : 'fill'}`);
       } else {
-        out.push(pdf ? `${r} ${g} ${b} RG\n${n(it.width * scale)} w 1 J 1 j\n${pathOps(it.path)}\nS`
-                     : `${r} ${g} ${b} setrgbcolor\n${n(it.width * scale)} setlinewidth 1 setlinecap 1 setlinejoin\nnewpath\n${pathOps(it.path)}\nstroke`);
+        const col = colorOp(it.color, q, 'stroke');
+        out.push(pdf ? `${col}\n${n(it.width * scale)} w 1 J 1 j\n${pathOps(it.path)}\nS`
+                     : `${col}\n${n(it.width * scale)} setlinewidth 1 setlinecap 1 setlinejoin\nnewpath\n${pathOps(it.path)}\nstroke`);
       }
     }
     return { W, H: Hh, body: out.join('\n') };
   }
 
   // widthPt: page width in PostScript points (1/72 in)
-  function toPDF(scene, widthPt) {
+  // opts.colorMode: 'rgb' (default) | 'cmyk'
+  function toPDF(scene, widthPt, opts) {
+    const mode = (opts && opts.colorMode) || 'rgb';
     const scale = (widthPt || 300) / scene.width;
-    const { W, H: Hh, body } = drawOps(scene, scale, 'pdf');
+    const { W, H: Hh, body } = drawOps(scene, scale, 'pdf', mode);
     const objs = [
       '<< /Type /Catalog /Pages 2 0 R >>',
       '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(Hh)}] /Contents 4 0 R /Resources << >> >>`,
       `<< /Length ${body.length} >>\nstream\n${body}\nendstream`,
-      '<< /Title (devl.dev logo) /Producer (devl.dev logo generator) >>',
+      `<< /Title (devl.dev logo${mode === 'cmyk' ? ' CMYK' : ''}) /Producer (devl.dev logo generator) >>`,
     ];
     let pdf = '%PDF-1.4\n';
     const offsets = [];
@@ -350,15 +402,17 @@
     return pdf;
   }
 
-  function toEPS(scene, widthPt) {
+  function toEPS(scene, widthPt, opts) {
+    const mode = (opts && opts.colorMode) || 'rgb';
     const scale = (widthPt || 300) / scene.width;
-    const { W, H: Hh, body } = drawOps(scene, scale, 'eps');
+    const { W, H: Hh, body } = drawOps(scene, scale, 'eps', mode);
     return [
       '%!PS-Adobe-3.0 EPSF-3.0',
       `%%BoundingBox: 0 0 ${Math.ceil(W)} ${Math.ceil(Hh)}`,
       `%%HiResBoundingBox: 0 0 ${n(W)} ${n(Hh)}`,
-      '%%Title: devl.dev logo',
+      `%%Title: devl.dev logo${mode === 'cmyk' ? ' CMYK' : ''}`,
       '%%Creator: devl.dev logo generator',
+      ...(mode === 'cmyk' ? ['%%DocumentProcessColors: Cyan Magenta Yellow Black', '%%LanguageLevel: 2'] : []),
       '%%EndComments',
       'gsave',
       body,
@@ -446,5 +500,5 @@
     return out;
   }
 
-  return { PRESETS, LAYOUTS, buildScene, toSVG, toPDF, toEPS, toICO, toZIP, crc32 };
+  return { PRESETS, LAYOUTS, buildScene, hexToCmyk, cmykToHex, toSVG, toPDF, toEPS, toICO, toZIP, crc32 };
 });

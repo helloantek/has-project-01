@@ -54,10 +54,11 @@ specs/
     table.md                ← Table / data grid spec
 scripts/
   token-audit.js            ← CI-ready token compliance checker
-  generate-logos.js         ← CLI batch export of logos (SVG/PDF/EPS)
+  generate-logos.js         ← CLI batch export of logos (SVG/PDF/EPS, RGB + CMYK)
 tools/
   logo-generator/           ← Browser logo generator (open index.html): colours, layouts,
-                              SVG/PNG/JPG/WebP/PDF/EPS/ICO + ZIP. Geometry in logo-core.js
+                              SVG/PNG/JPG/WebP/PDF/EPS/ICO + CMYK PDF/EPS for print + ZIP.
+                              Geometry in logo-core.js
 ```
 
 Logo rules live in `specs/foundations/logo.md`. Never redraw the logo — export it from the generator.

@@ -7,9 +7,14 @@
  *
  * Usage:
  *   node scripts/generate-logos.js [--out dist/logos] [--presets brand,monoDark]
- *        [--layouts horizontal,mark] [--formats svg,pdf,eps] [--solid] [--width-pt 300]
+ *        [--layouts horizontal,mark] [--formats svg,pdf,eps,pdf-cmyk,eps-cmyk]
+ *        [--solid] [--width-pt 300]
  *
- * Defaults: every preset × every layout × svg,pdf,eps, transparent background.
+ * pdf-cmyk / eps-cmyk write DeviceCMYK colours for print (naive conversion
+ * from the preset's RGB values; curated values can be set in the browser tool).
+ *
+ * Defaults: every preset × every layout × svg,pdf,eps,pdf-cmyk,eps-cmyk,
+ * transparent background.
  */
 'use strict';
 
@@ -30,13 +35,14 @@ const list = (name, all) => {
 const outDir  = path.resolve(opt('out', 'dist/logos'));
 const presets = list('presets', Object.keys(L.PRESETS));
 const layouts = list('layouts', Object.keys(L.LAYOUTS));
-const formats = list('formats', ['svg', 'pdf', 'eps']);
+const VECTOR  = ['svg', 'pdf', 'eps', 'pdf-cmyk', 'eps-cmyk'];
+const formats = list('formats', VECTOR);
 const widthPt = Number(opt('width-pt', 300));
 const solid   = args.includes('--solid');
 
 for (const p of presets) if (!L.PRESETS[p]) fail(`Unknown preset "${p}". Available: ${Object.keys(L.PRESETS).join(', ')}`);
 for (const l of layouts) if (!L.LAYOUTS[l]) fail(`Unknown layout "${l}". Available: ${Object.keys(L.LAYOUTS).join(', ')}`);
-for (const f of formats) if (!['svg', 'pdf', 'eps'].includes(f)) fail(`Format "${f}" is not supported in the CLI (svg, pdf, eps). Use the browser tool for raster formats.`);
+for (const f of formats) if (!VECTOR.includes(f)) fail(`Format "${f}" is not supported in the CLI (${VECTOR.join(', ')}). Use the browser tool for raster formats.`);
 
 let count = 0;
 for (const preset of presets) {
@@ -45,8 +51,10 @@ for (const preset of presets) {
     const dir = path.join(outDir, preset);
     fs.mkdirSync(dir, { recursive: true });
     for (const f of formats) {
-      const data = f === 'svg' ? L.toSVG(scene) : f === 'pdf' ? L.toPDF(scene, widthPt) : L.toEPS(scene, widthPt);
-      fs.writeFileSync(path.join(dir, `devl-logo_${layout}_${preset}.${f}`), data);
+      const [ext, mode] = f.split('-');
+      const o = { colorMode: mode || 'rgb' };
+      const data = ext === 'svg' ? L.toSVG(scene) : ext === 'pdf' ? L.toPDF(scene, widthPt, o) : L.toEPS(scene, widthPt, o);
+      fs.writeFileSync(path.join(dir, `devl-logo_${layout}_${preset}${mode ? '_' + mode : ''}.${ext}`), data);
       count++;
     }
   }

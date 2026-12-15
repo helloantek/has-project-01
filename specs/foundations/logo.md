@@ -46,6 +46,19 @@ Export every logo file from the generator. Do not recreate the logo by hand or s
 | `indigo` | indigo-600, D knocked out | — | indigo-600 | light |
 | `black` | #000, D knocked out | — | #000 | white (print) |
 
+### Print (CMYK)
+
+Send print vendors the **CMYK PDF or EPS** from the generator. Do not send RGB files. Colours in those files are DeviceCMYK values without an ICC profile.
+
+| Colour | Default CMYK (auto from RGB) |
+|---|---|
+| Indigo-600 `#4F46E5` | C 66 M 69 Y 0 K 10 |
+| Indigo-500 `#6366F1` | C 59 M 58 Y 0 K 5 |
+| Slate-900 `#0F172A` | C 64 M 45 Y 0 K 84 |
+| Black `#000000` | C 0 M 0 Y 0 K 100 |
+
+The auto values come from a simple conversion. Once brand print values are approved (proofed or matched to Pantone), enter them in the generator and record them in this table.
+
 Single-colour reproduction (engraving, embossing, fax, one-colour print) must use a knocked-out variant.
 
 ## Clear space and minimum size

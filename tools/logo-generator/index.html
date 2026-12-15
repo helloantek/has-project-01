@@ -63,6 +63,15 @@
             </div>
           </fieldset>
 
+          <details class="lg-details" id="cmykPanel">
+            <summary class="lg-details__summary">Kolory do druku (CMYK)</summary>
+            <div class="lg-details__body">
+              <p class="form-helper">Wartości CMYK trafiają do plików PDF i EPS w wersji „do druku”. Domyślnie są przeliczane z kolorów RGB. Wpisz własne wartości, jeśli drukarnia albo księga znaku podaje dokładne.</p>
+              <div class="lg-cmyk" id="cmykRows"></div>
+              <button class="btn btn--ghost btn--xs" type="button" id="cmykAuto">Przelicz wszystkie z RGB</button>
+            </div>
+          </details>
+
           <div class="lg-stack lg-stack--tight">
             <label class="checkbox">
               <input class="checkbox__input" type="checkbox" id="transparent">
@@ -113,10 +122,14 @@
               <p class="form-helper">PDF i EPS są wektorowe: skalują się bez utraty jakości. Plik ICO zawsze zawiera sam znak w rozmiarach 16, 32 i 48 px.</p>
             </div>
 
+            <h3 class="lg-group-title">Ekran (RGB)</h3>
             <div class="lg-formats" id="formats"></div>
+            <h3 class="lg-group-title">Druk (CMYK)</h3>
+            <div class="lg-formats" id="formatsPrint"></div>
+            <p class="form-helper">Pliki SVG, PNG, JPG, WebP i ICO są zawsze w RGB, bo tak działają ekrany i przeglądarki. Do druku przekaż PDF albo EPS w CMYK.</p>
 
             <div class="lg-row lg-row--between">
-              <p class="form-helper">Paczka ZIP: każdy układ w każdym formacie i zestaw favicon (ICO, SVG, 180, 192, 512 px).</p>
+              <p class="form-helper">Paczka ZIP: każdy układ w każdym formacie (także PDF i EPS w CMYK) i zestaw favicon (ICO, SVG, 180, 192, 512 px).</p>
               <button class="btn btn--primary" type="button" id="zip">Pobierz paczkę ZIP</button>
             </div>
             <p class="lg-status" id="status" role="status" aria-live="polite"></p>

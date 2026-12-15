@@ -9,18 +9,25 @@
   const DEFAULTS = Object.assign({}, L.PRESETS.brand, {
     preset: 'brand', layout: 'horizontal', transparent: true,
     radius: 8, padding: 25, width: 1024,
+    cmyk: {}, // manual print overrides per colour key: [c, m, y, k]
   });
   delete DEFAULTS.label;
 
   let state = load();
+
+  const CMYK_LABELS = { mark: 'Znak', symbol: 'Litera D', wordmark: 'Napis', background: 'Tło' };
+  const PRINT_FORMATS = [
+    { ext: 'pdf', id: 'pdf-cmyk', desc: 'Wektor CMYK, dla drukarni' },
+    { ext: 'eps', id: 'eps-cmyk', desc: 'Wektor CMYK, Illustrator/DTP' },
+  ];
 
   const FORMATS = [
     { ext: 'svg',  desc: 'Wektor, strony WWW' },
     { ext: 'png',  desc: 'Raster z przezroczystością' },
     { ext: 'jpg',  desc: 'Raster, zawsze z tłem' },
     { ext: 'webp', desc: 'Lekki raster do WWW' },
-    { ext: 'pdf',  desc: 'Wektor do druku' },
-    { ext: 'eps',  desc: 'Wektor, Illustrator i drukarnie' },
+    { ext: 'pdf',  desc: 'Wektor RGB, dokumenty cyfrowe' },
+    { ext: 'eps',  desc: 'Wektor RGB, Illustrator' },
     { ext: 'ico',  desc: 'Favicon 16/32/48' },
   ];
   const MIME = {
@@ -62,7 +69,7 @@
     b.innerHTML = `<span class="lg-preset__thumb">${thumb}</span><span>${p.label}</span>`;
     b.addEventListener('click', () => {
       const { label, ...colors } = p;
-      set(Object.assign(colors, { preset: key, transparent: state.transparent }));
+      set(Object.assign(colors, { preset: key, transparent: state.transparent, cmyk: {} }));
     });
     presetsEl.appendChild(b);
   });
@@ -109,6 +116,38 @@
     $('widthChips').appendChild(b);
   });
 
+  // ─── CMYK editor ──────────────────────────────────────────────────────────
+  const cmykRows = $('cmykRows');
+  COLOR_KEYS.forEach((k) => {
+    const row = document.createElement('div');
+    row.className = 'lg-cmyk__row';
+    row.dataset.key = k;
+    const inputs = ['C', 'M', 'Y', 'K'].map((ch, i) =>
+      `<label class="lg-cmyk__field"><span class="lg-cmyk__ch">${ch}</span>` +
+      `<input class="input input--sm lg-cmyk__input" type="number" min="0" max="100" step="1" data-i="${i}" aria-label="${CMYK_LABELS[k]} ${ch} %"></label>`).join('');
+    row.innerHTML =
+      `<span class="lg-cmyk__swatch" title="Przybliżony podgląd koloru CMYK"></span>` +
+      `<span class="lg-cmyk__name">${CMYK_LABELS[k]}<span class="lg-cmyk__mode"></span></span>` +
+      `<div class="lg-cmyk__inputs">${inputs}</div>`;
+    row.querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
+      const vals = Array.from(row.querySelectorAll('input')).map((x) => Math.min(100, Math.max(0, Math.round(+x.value || 0))));
+      set({ cmyk: Object.assign({}, state.cmyk, { [k]: vals }) });
+    }));
+    cmykRows.appendChild(row);
+  });
+  $('cmykAuto').addEventListener('click', () => set({ cmyk: {} }));
+
+  PRINT_FORMATS.forEach((f) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lg-format';
+    b.innerHTML = `<span class="lg-format__ext">.${f.ext} <span class="lg-format__tag">CMYK</span></span><span class="lg-format__desc">${f.desc}</span>`;
+    b.addEventListener('click', () => run(`Pobieranie .${f.ext} (CMYK)`, async () => {
+      download(`${baseName()}_cmyk.${f.ext}`, await exportFormat(f.id, state.layout), MIME[f.ext]);
+    }));
+    $('formatsPrint').appendChild(b);
+  });
+
   FORMATS.forEach((f) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -133,6 +172,9 @@
       for (const f of FORMATS) {
         if (f.ext === 'ico') continue;
         files.push({ name: `${layout}/${baseName(layout)}.${f.ext}`, bytes: await exportFormat(f.ext, layout) });
+      }
+      for (const f of PRINT_FORMATS) {
+        files.push({ name: `print-cmyk/${baseName(layout)}_cmyk.${f.ext}`, bytes: await exportFormat(f.id, layout) });
       }
     }
     files.push({ name: 'favicon/favicon.ico', bytes: await exportFormat('ico') });
@@ -168,6 +210,8 @@
       case 'svg': return enc.encode(L.toSVG(scene));
       case 'pdf': return enc.encode(L.toPDF(scene, ptWidth));
       case 'eps': return enc.encode(L.toEPS(scene, ptWidth));
+      case 'pdf-cmyk': return enc.encode(L.toPDF(scene, ptWidth, { colorMode: 'cmyk' }));
+      case 'eps-cmyk': return enc.encode(L.toEPS(scene, ptWidth, { colorMode: 'cmyk' }));
       case 'ico': {
         const fav = faviconScene();
         const pngs = [];
@@ -255,6 +299,18 @@
     };
     document.querySelectorAll('.lg-color').forEach((el) => {
       el.classList.toggle('is-disabled', !!disabled[el.dataset.key]);
+    });
+
+    cmykRows.querySelectorAll('.lg-cmyk__row').forEach((row) => {
+      const k = row.dataset.key;
+      const manual = Array.isArray(state.cmyk && state.cmyk[k]);
+      const vals = manual ? state.cmyk[k] : L.hexToCmyk(state[k]);
+      row.querySelectorAll('input').forEach((inp, i) => {
+        if (document.activeElement !== inp) inp.value = vals[i];
+      });
+      row.querySelector('.lg-cmyk__swatch').style.backgroundColor = L.cmykToHex(vals);
+      row.querySelector('.lg-cmyk__mode').textContent = manual ? ' · ręcznie' : ' · auto';
+      row.classList.toggle('is-manual', manual);
     });
 
     presetsEl.querySelectorAll('.lg-preset').forEach((b) => {

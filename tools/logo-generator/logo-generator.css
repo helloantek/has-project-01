@@ -271,3 +271,102 @@
   font-size:  var(--font-size-sm);
   color:      var(--color-text-secondary);
 }
+
+/* ── CMYK (print colours) ────────────────────────────────────── */
+.lg-details {
+  border:        1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+}
+
+.lg-details__summary {
+  padding:     var(--space-2) var(--space-3);
+  font-size:   var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor:      pointer;
+}
+
+.lg-details__summary:focus-visible {
+  outline:        2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.lg-details__body {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-start;
+  gap:            var(--space-3);
+  padding:        0 var(--space-3) var(--space-3);
+}
+
+.lg-cmyk {
+  display:        flex;
+  flex-direction: column;
+  gap:            var(--space-3);
+  width:          100%;
+}
+
+.lg-cmyk__row {
+  display:               grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap:            var(--space-2);
+  row-gap:               var(--space-1);
+  align-items:           center;
+}
+
+.lg-cmyk__swatch {
+  grid-row:      span 2;
+  width:         var(--space-6);
+  height:        var(--space-6);
+  border:        1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.lg-cmyk__name {
+  font-size: var(--font-size-xs);
+  color:     var(--color-text-secondary);
+}
+
+.lg-cmyk__mode { color: var(--color-text-tertiary); }
+.lg-cmyk__row.is-manual .lg-cmyk__mode { color: var(--color-link-default); }
+
+.lg-cmyk__inputs {
+  display:               grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap:                   var(--space-1);
+}
+
+.lg-cmyk__field {
+  display:     flex;
+  align-items: center;
+  gap:         var(--space-1);
+}
+
+.lg-cmyk__ch {
+  font-family: var(--font-family-code);
+  font-size:   var(--font-size-xs);
+  color:       var(--color-text-tertiary);
+}
+
+.lg-cmyk__input {
+  font-family: var(--font-family-code);
+  padding-right: 0;
+}
+
+.lg-group-title {
+  font-size:      var(--font-size-xs);
+  font-weight:    var(--font-weight-semibold);
+  color:          var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  margin-bottom:  calc(var(--space-3) * -1);
+}
+
+.lg-format__tag {
+  margin-left:      var(--space-1);
+  padding:          0 var(--space-1);
+  border-radius:    var(--radius-sm);
+  background-color: var(--color-bg-inset);
+  color:            var(--color-text-secondary);
+  font-size:        var(--font-size-xs);
+  font-weight:      var(--font-weight-medium);
+}
