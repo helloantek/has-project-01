@@ -5,7 +5,7 @@
 
 ## Overview
 
-Border radius values define the "roundness" language of the design system. devl.dev uses a purposeful, restrained scale — small, precise rounding for micro components and generous rounding for cards and modals. Pill shapes are used for badges and tags.
+Border radius values define the "roundness" language of the design system. The system uses a purposeful, restrained scale — small, precise rounding for micro components and generous rounding for cards and modals. Pill shapes are used for badges and tags.
 
 ---
 

@@ -5,7 +5,7 @@
 
 ## Overview
 
-Elevation communicates depth and stacking order. The devl.dev system uses box-shadow tokens to create a consistent sense of layering, and z-index tokens to manage actual DOM stacking. Both must be referenced through aliases — raw shadow values and numeric z-indices in component CSS are errors.
+Elevation communicates depth and stacking order. The system uses box-shadow tokens to create a consistent sense of layering, and z-index tokens to manage actual DOM stacking. Both must be referenced through aliases — raw shadow values and numeric z-indices in component CSS are errors.
 
 ---
 

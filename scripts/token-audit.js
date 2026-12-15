@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * token-audit.js — devl.dev design system token compliance checker
+ * token-audit.js — design system token compliance checker
  *
  * Scans all CSS files for hardcoded visual values that should be tokens.
  * Exits with code 1 if any errors are found. Warnings do not block CI.
@@ -454,7 +454,7 @@ function main() {
   }
 
   if (!quiet) {
-    console.log(`${BOLD}devl.dev token audit${RESET} — scanning ${files.length} file(s)\n`);
+    console.log(`${BOLD}Token audit${RESET} — scanning ${files.length} file(s)\n`);
   }
 
   let totalErrors   = 0;

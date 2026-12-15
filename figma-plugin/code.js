@@ -1,5 +1,5 @@
 // ============================================================
-// devl.dev Design System Generator — Figma Plugin  code.js
+// Design System Generator — Figma Plugin  code.js
 // Run inside Figma to generate all token + component pages.
 // ============================================================
 
@@ -763,7 +763,7 @@ async function buildNavigationPage(page) {
   const logoMark = makeRect(32, 32, '#4F46E5', navBar, { radius: 8 });
   logoMark.x = 20; logoMark.y = 16;
   const logoT = makeText('D', 16, 'bold', '#FFFFFF', navBar); logoT.x = 29; logoT.y = 22;
-  const logoWord = makeText('devl.dev', 15, 'bold', '#0F172A', navBar); logoWord.x = 60; logoWord.y = 22;
+  const logoWord = makeText('Product', 15, 'bold', '#0F172A', navBar); logoWord.x = 60; logoWord.y = 22;
   // Nav links
   const navLinks = ['Docs', 'Projects', 'Pricing', 'Blog'];
   let nlx = 200;
@@ -931,11 +931,11 @@ async function buildCodeBlockPage(page) {
   const cbLang  = makeText('BASH', 10, 'semibold', '#64748B', cb); cbLang.x = 550; cbLang.y = 16;
   const cbCopy  = makeText('Copy', 11, 'medium', '#64748B', cb); cbCopy.x = 590; cbCopy.y = 16;
   // Code body
-  const codeLine1 = makeText('$ npx devl deploy --env production', 13, 'mono', '#E2E8F0', cb); codeLine1.x = 20; codeLine1.y = 60;
-  const codeLine2 = makeText('✓  Connected to devl.dev', 13, 'mono', '#4ADE80', cb); codeLine2.x = 20; codeLine2.y = 84;
+  const codeLine1 = makeText('$ npx app deploy --env production', 13, 'mono', '#E2E8F0', cb); codeLine1.x = 20; codeLine1.y = 60;
+  const codeLine2 = makeText('✓  Connected', 13, 'mono', '#4ADE80', cb); codeLine2.x = 20; codeLine2.y = 84;
   const codeLine3 = makeText('✓  Build complete (2.4s)', 13, 'mono', '#4ADE80', cb); codeLine3.x = 20; codeLine3.y = 108;
   const codeLine4 = makeText('⠿  Deploying to production…', 13, 'mono', '#818CF8', cb); codeLine4.x = 20; codeLine4.y = 132;
-  const codeLine5 = makeText('✓  Live at https://alpha.devl.app', 13, 'mono', '#F8FAFC', cb); codeLine5.x = 20; codeLine5.y = 156;
+  const codeLine5 = makeText('✓  Live at https://alpha.example.com', 13, 'mono', '#F8FAFC', cb); codeLine5.x = 20; codeLine5.y = 156;
   y += 240;
 
   // Diff view
@@ -943,7 +943,7 @@ async function buildCodeBlockPage(page) {
   const diff = makeFrame(640, 148, '#0F172A', canvas);
   diff.x = 80; diff.y = y; diff.cornerRadius = 8;
   const diffLines = [
-    { text: '  import { deploy } from "devl";',       bg: null,      fg: '#CBD5E1' },
+    { text: '  import { deploy } from "app";',        bg: null,      fg: '#CBD5E1' },
     { text: '- const target = "staging";',            bg: '#450a0a', fg: '#F87171' },
     { text: '+ const target = "production";',         bg: '#052e16', fg: '#4ADE80' },
     { text: '  await deploy({ target, force: true });',bg: null,     fg: '#CBD5E1' },
@@ -966,7 +966,7 @@ async function buildCodeBlockPage(page) {
   inlineCode.x = 80 + proseLine.width; inlineCode.y = y - 2;
   inlineCode.cornerRadius = 4;
   inlineCode.strokes = stroke(hex('#E2E8F0')); inlineCode.strokeWeight = 1; inlineCode.strokeAlign = 'INSIDE';
-  const ict = makeText('devl init', 13, 'mono', '#4F46E5', inlineCode); ict.x = 6; ict.y = 4;
+  const ict = makeText('app init', 13, 'mono', '#4F46E5', inlineCode); ict.x = 6; ict.y = 4;
   inlineCode.resize(ict.width + 12, 24);
   const prose2 = makeText(' to scaffold a new project.', 14, 'regular', '#0F172A', canvas);
   prose2.x = inlineCode.x + inlineCode.width; prose2.y = y;

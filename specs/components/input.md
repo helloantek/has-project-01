@@ -105,7 +105,7 @@ Parts:
   <div class="input-wrapper">
     <svg class="input-icon" …></svg>
     <input class="input input--error" type="email" id="email"
-           placeholder="you@devl.dev" aria-describedby="email-error">
+           placeholder="you@example.com" aria-describedby="email-error">
   </div>
   <p class="form-error" id="email-error">Enter a valid email address.</p>
 </div>

@@ -94,9 +94,9 @@ Parts:
 ```html
 <nav class="nav" aria-label="Main navigation">
   <div class="nav__inner">
-    <a href="/" class="nav__logo" aria-label="devl.dev home">
+    <a href="/" class="nav__logo" aria-label="Home">
       <span class="nav__logo-mark">D</span>
-      devl.dev
+      Product
     </a>
 
     <ul class="nav__links" role="list">

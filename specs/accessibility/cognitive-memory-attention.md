@@ -10,7 +10,7 @@
 (EN 301 549 clause 4.2.10, reviewed upstream 2026-10-12). That file adapts W3C
 [Making Content Usable for People with Cognitive and Learning Disabilities](https://www.w3.org/TR/coga-usable/)
 and the [COGA Research Modules](https://www.w3.org/TR/2026/DNOTE-coga-research-modules-20260205/)
-(W3C Software and Document License). This page is a condensed adaptation for devl.dev;
+(W3C Software and Document License). This page is a condensed adaptation for this design system;
 read the source for the full rationale.
 
 ---
@@ -24,7 +24,7 @@ which, at some point, is everyone.
 Treat "one to three things held in mind at once" as an illustration, not a capability limit.
 Never simulate or diagnose a user; evaluate the demands the design places on them.
 
-**Domain vocabulary is not a defect.** devl.dev users are developers: terms such as
+**Domain vocabulary is not a defect.** For a developer audience, terms such as
 *deploy*, *branch*, *token*, *namespace* are correct and needed. The memory concern is whether
 labels stay **stable, consistent and visible at the point of use** — not whether words are simple.
 Flag: one concept with two names, labels that vanish on focus, coined jargon with no
@@ -61,7 +61,7 @@ Ask for each screen or flow:
 
 ---
 
-## Component rules (devl.dev)
+## Component rules (this design system)
 
 ### Input / Form — [input.md](../components/input.md)
 - `.form-label` is always visible; placeholder never replaces it (already a spec rule).
