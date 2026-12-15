@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * generate-logos.js — batch-export devl.dev logos (vector formats) from the CLI.
+ * generate-logos.js — batch-export the sample logo (vector formats) from the CLI.
  *
  * Raster formats (PNG/JPG/WebP/ICO) need a browser canvas: use
  * tools/logo-generator/index.html for those.
@@ -54,7 +54,7 @@ for (const preset of presets) {
       const [ext, mode] = f.split('-');
       const o = { colorMode: mode || 'rgb' };
       const data = ext === 'svg' ? L.toSVG(scene) : ext === 'pdf' ? L.toPDF(scene, widthPt, o) : L.toEPS(scene, widthPt, o);
-      fs.writeFileSync(path.join(dir, `devl-logo_${layout}_${preset}${mode ? '_' + mode : ''}.${ext}`), data);
+      fs.writeFileSync(path.join(dir, `logo_${layout}_${preset}${mode ? '_' + mode : ''}.${ext}`), data);
       count++;
     }
   }

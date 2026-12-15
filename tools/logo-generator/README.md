@@ -28,7 +28,7 @@ nie są przenoszone, a generator pokazuje wtedy ostrzeżenie:
 
 Wgrany plik (do 3 MB) jest zapamiętywany w przeglądarce, więc po odświeżeniu strony nie trzeba go wgrywać ponownie.
 
-**Logo devl.dev**: wbudowane logo z układami (poziomy, pionowy, sam znak, sam napis) i 6 paletami z `tokens.css`.
+**Logo przykładowe**: wbudowane, neutralne logo („brand”) z układami (poziomy, pionowy, sam znak, sam napis) i 6 paletami z `tokens.css`.
 
 ## Wspólne ustawienia
 
@@ -64,11 +64,11 @@ albo księga znaku podaje konkretne wartości, wpisz je w sekcji „Kolory do dr
 Ręcznie wpisane wartości są oznaczone jako „ręcznie”, a przycisk „Przelicz wszystkie z RGB” je kasuje.
 Obraz rastrowy w wielu kolorach jest przeliczany na CMYK piksel po pikselu. Po włączeniu opcji „Jeden kolor” można wpisać jego dokładne CMYK.
 
-**Paczka ZIP** zawiera logo we wszystkich dostępnych formatach (dla logo devl.dev: każdy układ),
+**Paczka ZIP** zawiera logo we wszystkich dostępnych formatach (dla logo przykładowego: każdy układ),
 folder `print-cmyk/` z PDF i EPS w CMYK, zestaw favicon (`favicon.ico`, `favicon.svg`,
 `apple-touch-icon.png` 180 px, `icon-192.png`, `icon-512.png`) oraz `settings.json` z użytymi ustawieniami.
 
-## Wiersz poleceń (tylko logo devl.dev, formaty wektorowe)
+## Wiersz poleceń (tylko logo przykładowe, formaty wektorowe)
 
 ```bash
 node scripts/generate-logos.js                       # wszystkie palety × układy → dist/logos
@@ -79,7 +79,7 @@ node scripts/generate-logos.js --formats pdf-cmyk,eps-cmyk  # tylko pliki do dru
 
 ## Pliki
 
-- `logo-core.js`: geometria logo devl.dev, czytanie ścieżek SVG, przeliczanie RGB↔CMYK i zapis SVG, PDF i EPS (RGB lub CMYK), PDF z obrazem, ICO oraz ZIP. Działa w przeglądarce i w Node, bez zależności.
+- `logo-core.js`: geometria logo przykładowego, czytanie ścieżek SVG, przeliczanie RGB↔CMYK i zapis SVG, PDF i EPS (RGB lub CMYK), PDF z obrazem, ICO oraz ZIP. Działa w przeglądarce i w Node, bez zależności.
 - `custom-source.js`: import własnych plików (SVG → ścieżki wektorowe; PNG/JPG/WebP → piksele).
 - `app.js`: interfejs i eksport rastrowy przez `<canvas>`.
 - `logo-generator.css`: style strony. Korzystają tylko z tokenów (`node scripts/token-audit.js --dir tools/logo-generator`).

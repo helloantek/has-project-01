@@ -8,7 +8,7 @@
 
 ## Overview
 
-The devl.dev logo has two parts. The **symbol** is a rounded square with a geometric "D". The **wordmark** is "devl.dev", drawn as a monoline outline. Both parts are vector paths, not live text, so they render the same in every format and need no font.
+The built-in sample logo is a neutral placeholder until a real brand logo is uploaded. It has two parts. The **symbol** is a rounded square with a geometric "B". The **wordmark** is "brand", drawn as a monoline outline. Both parts are vector paths, not live text, so they render the same in every format and need no font.
 
 Export every logo file from the generator. Do not recreate the logo by hand or set it in Inter.
 
@@ -16,10 +16,10 @@ Export every logo file from the generator. Do not recreate the logo by hand or s
 
 ```
 ┌────────┐
-│   D    │  devl.dev        horizontal lockup (default)
+│   B    │  brand           horizontal lockup (default)
 └────────┘
  symbol      wordmark
- 32×32 u     baseline shared with the "D" (y = 24 u)
+ 32×32 u     baseline shared with the "B" (y = 24 u)
 ```
 
 - Grid unit `u`: the symbol is 32 × 32 u, with a corner radius of 8 u.
@@ -37,14 +37,14 @@ Export every logo file from the generator. Do not recreate the logo by hand or s
 
 ## Colour variants
 
-| Preset | Symbol | D | Wordmark | Background |
+| Preset | Symbol | B | Wordmark | Background |
 |---|---|---|---|---|
 | `brand` | `--color-interactive-primary` | `--color-interactive-primary-fg` | `--color-text-primary` | light |
 | `brandDark` | indigo-500 | white | `--color-text-primary` (dark) | `--color-bg-canvas` (dark) |
-| `monoDark` | slate-900, D knocked out | — | slate-900 | light |
-| `monoLight` | white, D knocked out | — | white | dark |
-| `indigo` | indigo-600, D knocked out | — | indigo-600 | light |
-| `black` | #000, D knocked out | — | #000 | white (print) |
+| `monoDark` | slate-900, B knocked out | — | slate-900 | light |
+| `monoLight` | white, B knocked out | — | white | dark |
+| `indigo` | indigo-600, B knocked out | — | indigo-600 | light |
+| `black` | #000, B knocked out | — | #000 | white (print) |
 
 ### Print (CMYK)
 
@@ -70,7 +70,7 @@ Single-colour reproduction (engraving, embossing, fax, one-colour print) must us
 
 - Don't recolour individual letters, add effects or shadows, or stretch the logo.
 - Don't place the brand colour variant on a busy or low-contrast background. Use a mono variant there.
-- Don't type "devl.dev" in a font in place of the wordmark.
+- Don't type the name in a font in place of the wordmark.
 
 ## Cross-refs
 

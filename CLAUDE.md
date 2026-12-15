@@ -1,4 +1,4 @@
-# devl.dev — AI Development Instructions
+# Design System — AI Development Instructions
 
 ## Design System — Mandatory Reading
 
@@ -57,7 +57,7 @@ scripts/
   generate-logos.js         ← CLI batch export of logos (SVG/PDF/EPS, RGB + CMYK)
 tools/
   logo-generator/           ← Browser logo generator (open index.html): upload your own logo
-                              (SVG/PNG/JPG/WebP) or use the built-in devl.dev logo; recolour;
+                              (SVG/PNG/JPG/WebP) or use the built-in sample logo; recolour;
                               export SVG/PNG/JPG/WebP/PDF/EPS/ICO + CMYK PDF/EPS for print + ZIP.
                               logo-core.js (geometry, writers), custom-source.js (file import)
 ```

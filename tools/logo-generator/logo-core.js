@@ -1,5 +1,5 @@
 /**
- * logo-core.js — devl.dev logo geometry + format writers
+ * logo-core.js — sample logo geometry + format writers
  *
  * Pure JavaScript, no dependencies. Works in the browser (window.LogoCore)
  * and in Node (require('./logo-core.js')).
@@ -126,27 +126,24 @@
     });
   }
 
-  // ─── Symbol: rounded square with a geometric "D" ───────────────────────────
+  // ─── Symbol: rounded square with a geometric "B" ───────────────────────────
   const MARK = 32;
 
-  function letterD() {
-    // Outer contour + counter (even-odd), optically centred in the 32 box.
-    const outer = [
-      ['M', 9.5, 8], ['L', 15.5, 8],
-      ['C', 19.918, 8, 23.5, 11.582, 23.5, 16],
-      ['C', 23.5, 20.418, 19.918, 24, 15.5, 24],
-      ['L', 9.5, 24], ['Z'],
-    ];
-    const inner = [
-      ['M', 13, 11.5], ['L', 15.5, 11.5],
-      ['C', 17.985, 11.5, 20, 13.515, 20, 16],
-      ['C', 20, 18.485, 17.985, 20.5, 15.5, 20.5],
-      ['L', 13, 20.5], ['Z'],
-    ];
-    return outer.concat(inner);
+  function letterB() {
+    // Outer contour + two counters (even-odd), optically centred in the 32 box.
+    // Stem, bars and bowls are all 3 units thick.
+    const outer = [['M', 10.5, 8], ['L', 17, 8]]
+      .concat(arc(17, 12, 4, -Math.PI / 2, Math.PI / 2, false))   // top bowl → waist (17,16)
+      .concat([['L', 18, 16]])
+      .concat(arc(18, 20, 4, -Math.PI / 2, Math.PI / 2, false))   // bottom bowl → (18,24)
+      .concat([['L', 10.5, 24], ['Z']]);
+    const counter = (x0, cx, y0, r) => [['M', x0, y0], ['L', cx, y0]]
+      .concat(arc(cx, y0 + r, r, -Math.PI / 2, Math.PI / 2, false))
+      .concat([['L', x0, y0 + 2 * r], ['Z']]);
+    return outer.concat(counter(13.5, 16.25, 11, 1.75), counter(13.5, 17.25, 17.5, 1.75));
   }
 
-  // ─── Wordmark "devl.dev": monoline geometric glyphs ────────────────────────
+  // ─── Wordmark "brand": monoline geometric glyphs ────────────────────────
   const SW = 3;               // stroke width
   const H = SW / 2;
   const BASE = 24 - H;        // stroke centre on baseline
@@ -158,6 +155,41 @@
 
   // Each glyph returns { width, strokes:[path], fills:[path] } with ink starting at x=0.
   const GLYPHS = {
+    b() {
+      const cx = H + BOWL_R;
+      return {
+        width: 2 * BOWL_R + SW,
+        strokes: [circle(cx, BOWL_CY, BOWL_R), [['M', cx - BOWL_R, ASC], ['L', cx - BOWL_R, BASE]]],
+        fills: [],
+      };
+    },
+    r() {
+      const cx = H + BOWL_R;
+      const end = Math.PI * 1.7;
+      return {
+        width: BOWL_R * (1 + Math.cos(end)) + SW,
+        strokes: [[['M', H, BASE], ['L', H, BOWL_CY]].concat(arc(cx, BOWL_CY, BOWL_R, Math.PI, end, false))],
+        fills: [],
+      };
+    },
+    a() {
+      const cx = H + BOWL_R;
+      return {
+        width: 2 * BOWL_R + SW,
+        strokes: [circle(cx, BOWL_CY, BOWL_R), [['M', cx + BOWL_R, XH], ['L', cx + BOWL_R, BASE]]],
+        fills: [],
+      };
+    },
+    n() {
+      const cx = H + BOWL_R;
+      return {
+        width: 2 * BOWL_R + SW,
+        strokes: [[['M', H, BASE], ['L', H, BOWL_CY]]
+          .concat(arc(cx, BOWL_CY, BOWL_R, Math.PI, Math.PI * 2, false))
+          .concat([['L', cx + BOWL_R, BASE]])],
+        fills: [],
+      };
+    },
     d() {
       const cx = H + BOWL_R;
       return {
@@ -249,12 +281,12 @@
       layout: 'horizontal', transparent: true, radius: 8, padding: 25,
     }, input || {});
     const items = [];
-    const wm = wordmark('devl.dev');
+    const wm = wordmark('brand');
     const C = { mark: cmykOf('mark', o), symbol: cmykOf('symbol', o), wordmark: cmykOf('wordmark', o) };
 
     const addMark = (dx, dy) => {
       const square = translate(roundedRect(0, 0, MARK, MARK, o.radius), dx, dy);
-      const d = translate(letterD(), dx, dy);
+      const d = translate(letterB(), dx, dy);
       if (o.knockout) {
         items.push({ type: 'fill', color: o.mark, cmyk: C.mark, path: square.concat(d), evenodd: true });
       } else {
@@ -481,7 +513,7 @@
 
   function toSVG(scene, opts) {
     const size = (opts && opts.width) || null;
-    const title = esc(scene.title || 'devl.dev');
+    const title = esc(scene.title || 'brand');
     const attrs = size
       ? ` width="${n(size)}" height="${n(size * scene.height / scene.width)}"`
       : '';
@@ -608,7 +640,7 @@
     const scale = (widthPt || 300) / scene.width;
     const { W, H: Hh, body, gstates } = drawOps(scene, scale, 'pdf', mode);
     const gs = Object.entries(gstates).map(([a, name]) => `/${name} << /Type /ExtGState /ca ${a} /CA ${a} >>`).join(' ');
-    const title = `${scene.title || 'devl.dev'} logo${mode === 'cmyk' ? ' CMYK' : ''}`;
+    const title = `${scene.title || 'brand'} logo${mode === 'cmyk' ? ' CMYK' : ''}`;
     const objs = [
       '<< /Type /Catalog /Pages 2 0 R >>',
       '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
@@ -681,7 +713,7 @@
       '%!PS-Adobe-3.0 EPSF-3.0',
       `%%BoundingBox: 0 0 ${Math.ceil(W)} ${Math.ceil(Hh)}`,
       `%%HiResBoundingBox: 0 0 ${n(W)} ${n(Hh)}`,
-      `%%Title: ${String(scene.title || 'devl.dev').replace(/[^\x20-\x7e]/g, '?')} logo${mode === 'cmyk' ? ' CMYK' : ''}`,
+      `%%Title: ${String(scene.title || 'brand').replace(/[^\x20-\x7e]/g, '?')} logo${mode === 'cmyk' ? ' CMYK' : ''}`,
       '%%Creator: logo generator',
       ...(mode === 'cmyk' ? ['%%DocumentProcessColors: Cyan Magenta Yellow Black', '%%LanguageLevel: 2'] : []),
       '%%EndComments',

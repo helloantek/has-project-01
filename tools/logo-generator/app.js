@@ -4,15 +4,15 @@
   const L = window.LogoCore;
   const CS = window.CustomSource;
   const $ = (id) => document.getElementById(id);
-  const STORAGE_KEY = 'devl-logo-generator';
-  const FILE_KEY = 'devl-logo-generator:file';
+  const STORAGE_KEY = 'logo-generator';
+  const FILE_KEY = 'logo-generator:file';
   const MAX_FILE = 15 * 1024 * 1024;
 
   const DEFAULTS = Object.assign({}, L.PRESETS.brand, {
     source: 'file',
     preset: 'brand', layout: 'horizontal', transparent: true,
     radius: 8, padding: 25, width: 1024,
-    cmyk: {},        // devl.dev logo: manual print values per colour key
+    cmyk: {},        // built-in logo: manual print values per colour key
     // own file
     map: {},         // original hex → new hex
     mono: false, monoColor: '#0F172A',
@@ -25,7 +25,7 @@
   let file = null;          // { name, base, size, kind, data }
   let rasterCache = { key: null, value: null };
 
-  const DEVL_LABELS = { mark: 'Znak', symbol: 'Litera D', wordmark: 'Napis' };
+  const BUILTIN_LABELS = { mark: 'Znak', symbol: 'Litera B', wordmark: 'Napis' };
   const FORMATS = [
     { id: 'svg',  ext: 'svg',  desc: 'Wektor, strony WWW' },
     { id: 'png',  ext: 'png',  desc: 'Raster z przezroczystością' },
@@ -74,13 +74,13 @@
     return v.toUpperCase();
   };
 
-  // ─── Colours (devl.dev keys, file mapping, background) ────────────────────
+  // ─── Colours (built-in logo keys, file mapping, background) ────────────────────
   // Each entry: { key, label, hex, orig?, store: 'cmyk'|'fileCmyk', set(hex) }
   function colorEntries() {
     const list = [];
     if (!isFile()) {
-      Object.keys(DEVL_LABELS).forEach((k) => list.push({
-        key: k, label: DEVL_LABELS[k], hex: state[k], store: 'cmyk',
+      Object.keys(BUILTIN_LABELS).forEach((k) => list.push({
+        key: k, label: BUILTIN_LABELS[k], hex: state[k], store: 'cmyk',
         set: (hex) => set({ [k]: hex, preset: matchPreset({ [k]: hex }) }),
       }));
     } else if (file) {
@@ -266,7 +266,7 @@
 
   function baseName(layout) {
     if (isFile()) return file ? file.base : 'logo';
-    return `devl-logo_${layout || state.layout}_${state.preset || 'custom'}`;
+    return `logo_${layout || state.layout}_${state.preset || 'custom'}`;
   }
 
   // ─── Files ────────────────────────────────────────────────────────────────
@@ -431,7 +431,7 @@
     files.push({ name: 'favicon/icon-512.png', bytes: await canvasBytes(await drawCanvas(512, faviconOver()), 'png') });
     const settings = Object.assign({ file: file ? file.name : null }, state);
     files.push({ name: 'settings.json', bytes: enc.encode(JSON.stringify(settings, null, 2)) });
-    download(`${isFile() ? baseName() : `devl-logo_${state.preset || 'custom'}`}.zip`, L.toZIP(files), MIME.zip);
+    download(`${isFile() ? baseName() : `logo_${state.preset || 'custom'}`}.zip`, L.toZIP(files), MIME.zip);
     return `Gotowe: ${files.length} plików w paczce ZIP.`;
   }));
 
@@ -555,7 +555,7 @@
     document.querySelectorAll('.lg-segment__item').forEach((b) =>
       b.setAttribute('aria-checked', String(b.dataset.source === state.source)));
     $('fileControls').hidden = !fileMode;
-    $('devlControls').hidden = fileMode;
+    $('builtinControls').hidden = fileMode;
 
     // Own file panel
     $('fileInfo').hidden = !file;
@@ -581,19 +581,19 @@
       $('mapReset').hidden = file.kind !== 'svg' || (!state.mono && !Object.keys(state.map).length);
     }
 
-    // devl.dev panel
+    // built-in logo panel
     if (!fileMode) {
       $('layout').value = state.layout;
       $('knockout').checked = state.knockout;
       $('radius').value = state.radius;
       $('radiusOut').textContent = state.radius >= 16 ? 'koło' : state.radius;
-      syncRows($('devlColors'), colorEntries(), colorField, updateColorField);
+      syncRows($('builtinColors'), colorEntries(), colorField, updateColorField);
       const disabled = {
         symbol: state.knockout || state.layout === 'wordmark',
         mark: state.layout === 'wordmark',
         wordmark: state.layout === 'mark',
       };
-      Array.from($('devlColors').children).forEach((row) => row.classList.toggle('is-disabled', !!disabled[row._entry.key]));
+      Array.from($('builtinColors').children).forEach((row) => row.classList.toggle('is-disabled', !!disabled[row._entry.key]));
       presetsEl.querySelectorAll('.lg-preset').forEach((b) =>
         b.setAttribute('aria-checked', String(b.dataset.preset === state.preset)));
     }
