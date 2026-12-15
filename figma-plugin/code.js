@@ -762,7 +762,7 @@ async function buildNavigationPage(page) {
   // Logo
   const logoMark = makeRect(32, 32, '#4F46E5', navBar, { radius: 8 });
   logoMark.x = 20; logoMark.y = 16;
-  const logoT = makeText('D', 16, 'bold', '#FFFFFF', navBar); logoT.x = 29; logoT.y = 22;
+  const logoT = makeText('P', 16, 'bold', '#FFFFFF', navBar); logoT.x = 29; logoT.y = 22;
   const logoWord = makeText('Product', 15, 'bold', '#0F172A', navBar); logoWord.x = 60; logoWord.y = 22;
   // Nav links
   const navLinks = ['Docs', 'Projects', 'Pricing', 'Blog'];
