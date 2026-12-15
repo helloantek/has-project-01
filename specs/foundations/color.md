@@ -5,7 +5,7 @@
 
 ## Overview
 
-The devl.dev color system is built on a three-layer model: primitive values, semantic aliases, and component-level usage. Components must never reference raw hex values — they always use Layer 2 aliases so that theming, dark mode, and future rebranding requires only changes to aliases, not to component code.
+The color system is built on a three-layer model: primitive values, semantic aliases, and component-level usage. Components must never reference raw hex values — they always use Layer 2 aliases so that theming, dark mode, and future rebranding requires only changes to aliases, not to component code.
 
 The palette uses **Slate** for neutrals and **Indigo** as the primary brand color, complemented by semantic status colors (green/amber/red) and dark-mode support via `@media (prefers-color-scheme: dark)` and `[data-theme="dark"]`.
 
