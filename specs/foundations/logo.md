@@ -1,0 +1,65 @@
+# Logo
+
+**Metadata**
+- Source of truth: `tools/logo-generator/logo-core.js` (geometry), `tools/logo-generator/index.html` (export tool)
+- Related tokens: `--color-interactive-primary`, `--color-interactive-primary-fg`, `--color-text-primary`, `--color-bg-canvas`
+
+---
+
+## Overview
+
+The devl.dev logo has two parts. The **symbol** is a rounded square with a geometric "D". The **wordmark** is "devl.dev", drawn as a monoline outline. Both parts are vector paths, not live text, so they render the same in every format and need no font.
+
+Export every logo file from the generator. Do not recreate the logo by hand or set it in Inter.
+
+## Anatomy
+
+```
+┌────────┐
+│   D    │  devl.dev        horizontal lockup (default)
+└────────┘
+ symbol      wordmark
+ 32×32 u     baseline shared with the "D" (y = 24 u)
+```
+
+- Grid unit `u`: the symbol is 32 × 32 u, with a corner radius of 8 u.
+- Gap between symbol and wordmark: 10 u.
+- Wordmark: 3 u stroke, round caps and joins, x-height 11 u, ascender 16 u.
+
+## Layouts
+
+| Layout | Use |
+|---|---|
+| `horizontal` | default: site header, documents, email signatures |
+| `stacked` | square or tall spaces: social avatars with text, posters |
+| `mark` | favicons, app icons, small spaces (< 24 px tall for the lockup) |
+| `wordmark` | when the symbol is already on screen nearby |
+
+## Colour variants
+
+| Preset | Symbol | D | Wordmark | Background |
+|---|---|---|---|---|
+| `brand` | `--color-interactive-primary` | `--color-interactive-primary-fg` | `--color-text-primary` | light |
+| `brandDark` | indigo-500 | white | `--color-text-primary` (dark) | `--color-bg-canvas` (dark) |
+| `monoDark` | slate-900, D knocked out | — | slate-900 | light |
+| `monoLight` | white, D knocked out | — | white | dark |
+| `indigo` | indigo-600, D knocked out | — | indigo-600 | light |
+| `black` | #000, D knocked out | — | #000 | white (print) |
+
+Single-colour reproduction (engraving, embossing, fax, one-colour print) must use a knocked-out variant.
+
+## Clear space and minimum size
+
+- Clear space: at least 25% of the logo height on every side. This is the generator's default margin.
+- Minimum size: horizontal lockup 24 px tall on screen and 8 mm in print. Symbol alone 16 px.
+
+## Don'ts
+
+- Don't recolour individual letters, add effects or shadows, or stretch the logo.
+- Don't place the brand colour variant on a busy or low-contrast background. Use a mono variant there.
+- Don't type "devl.dev" in a font in place of the wordmark.
+
+## Cross-refs
+
+- `specs/foundations/color.md`: palette and contrast rules
+- `specs/components/navigation.md`: `.nav__logo` usage in the header

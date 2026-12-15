@@ -38,6 +38,7 @@ specs/
     radius.md               ← Border radius scale
     elevation.md            ← Shadows and z-index layers
     motion.md               ← Duration and easing tokens
+    logo.md                 ← Logo anatomy, colour variants, clear space
   tokens/
     token-reference.md      ← Master map of every CSS variable
   components/
@@ -53,7 +54,13 @@ specs/
     table.md                ← Table / data grid spec
 scripts/
   token-audit.js            ← CI-ready token compliance checker
+  generate-logos.js         ← CLI batch export of logos (SVG/PDF/EPS)
+tools/
+  logo-generator/           ← Browser logo generator (open index.html): colours, layouts,
+                              SVG/PNG/JPG/WebP/PDF/EPS/ICO + ZIP. Geometry in logo-core.js
 ```
+
+Logo rules live in `specs/foundations/logo.md`. Never redraw the logo — export it from the generator.
 
 ---
 
