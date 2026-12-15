@@ -100,12 +100,12 @@ Parts:
     </div>
   </div>
   <div class="code-block__body">
-    <pre class="code-block__pre"><code>npx devl deploy --env production</code></pre>
+    <pre class="code-block__pre"><code>npx app deploy --env production</code></pre>
   </div>
 </div>
 
 <!-- Inline code -->
-<p>Run <span class="code-inline">devl init</span> to scaffold a new project.</p>
+<p>Run <span class="code-inline">app init</span> to scaffold a new project.</p>
 ```
 
 ---
