@@ -40,7 +40,7 @@ Kolejność jest ważna: najpierw kontekst, potem fabryki. Fabryka bez kontekstu
 
 ### 1.4. Punkt wyjścia: to repozytorium
 
-Repozytorium `devl.dev` już realizuje zalążek tego podejścia, tylko w małej skali:
+To repozytorium (system projektowy) już realizuje zalążek tego podejścia, tylko w małej skali:
 
 | Element z przewodnika | Odpowiednik w repo |
 |---|---|
