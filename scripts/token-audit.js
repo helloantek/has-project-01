@@ -29,8 +29,9 @@ const scanDirs = dirFlag !== -1
   ? [path.resolve(args[dirFlag + 1])]
   : [
       path.join(rootDir, 'styles'),
+      path.join(rootDir, 'tools'),
       path.join(rootDir, 'tokens.css'),
-    ];
+    ].filter((p) => fs.existsSync(p));
 
 // ─── Token suggestion maps ────────────────────────────────────────────────────
 
