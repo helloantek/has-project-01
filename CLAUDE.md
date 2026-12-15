@@ -1,4 +1,4 @@
-# devl.dev — AI Development Instructions
+# Design System — AI Development Instructions
 
 ## Design System — Mandatory Reading
 

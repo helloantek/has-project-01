@@ -1,6 +1,6 @@
 {
-  "name": "devl.dev Design System Generator",
-  "id": "devl-design-system-generator",
+  "name": "Design System Generator",
+  "id": "design-system-generator",
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",

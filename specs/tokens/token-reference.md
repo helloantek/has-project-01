@@ -4,7 +4,7 @@
 **Status:** Stable  
 **Source file:** `tokens.css`
 
-Master map of every CSS custom property in the devl.dev design system. Primitives are listed for documentation only — always use Layer 2 aliases in component CSS.
+Master map of every CSS custom property in the design system. Primitives are listed for documentation only — always use Layer 2 aliases in component CSS.
 
 ---
 
