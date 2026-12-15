@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Generator logo — devl.dev</title>
+  <title>Generator logo</title>
   <link rel="stylesheet" href="../../styles/base.css">
   <link rel="stylesheet" href="../../styles/layout.css">
   <link rel="stylesheet" href="../../styles/components/button.css">
   <link rel="stylesheet" href="../../styles/components/card.css">
   <link rel="stylesheet" href="../../styles/components/input.css">
+  <link rel="stylesheet" href="../../styles/components/alert.css">
   <link rel="stylesheet" href="logo-generator.css">
 </head>
 <body>
@@ -16,7 +17,7 @@
     <header class="lg-header">
       <div>
         <h1 class="lg-title">Generator logo</h1>
-        <p class="lg-subtitle">Wybierz układ i kolory logo devl.dev, a potem pobierz je jako SVG, PNG, JPG, WebP, PDF, EPS albo ICO.</p>
+        <p class="lg-subtitle">Wgraj swoje logo, zmień kolory i pobierz je jako SVG, PNG, JPG, WebP, PDF, EPS albo ICO, także w CMYK do druku.</p>
       </div>
       <button class="btn btn--secondary btn--sm" type="button" id="themeToggle" aria-pressed="false">Tryb ciemny</button>
     </header>
@@ -27,73 +28,115 @@
         <div class="card__body lg-stack">
           <h2 class="lg-section-title" id="settingsTitle">Ustawienia</h2>
 
-          <div class="form-group">
-            <label class="form-label" for="layout">Układ</label>
-            <select class="input select" id="layout"></select>
+          <div class="lg-segment" role="radiogroup" aria-label="Źródło logo">
+            <button type="button" class="lg-segment__item" role="radio" data-source="file">Własny plik</button>
+            <button type="button" class="lg-segment__item" role="radio" data-source="devl">Logo devl.dev</button>
           </div>
 
-          <fieldset class="lg-fieldset">
-            <legend class="form-label">Paleta</legend>
-            <div class="lg-presets" id="presets" role="radiogroup" aria-label="Paleta kolorów"></div>
-          </fieldset>
-
-          <fieldset class="lg-fieldset">
-            <legend class="form-label">Kolory</legend>
-            <div class="lg-colors">
-              <div class="lg-color" data-key="mark">
-                <input type="color" class="lg-color__swatch" id="c-mark" aria-label="Kolor znaku">
-                <label class="lg-color__label" for="c-mark-hex">Znak</label>
-                <input class="input input--sm lg-color__hex" id="c-mark-hex" maxlength="7" spellcheck="false">
-              </div>
-              <div class="lg-color" data-key="symbol">
-                <input type="color" class="lg-color__swatch" id="c-symbol" aria-label="Kolor litery D">
-                <label class="lg-color__label" for="c-symbol-hex">Litera D</label>
-                <input class="input input--sm lg-color__hex" id="c-symbol-hex" maxlength="7" spellcheck="false">
-              </div>
-              <div class="lg-color" data-key="wordmark">
-                <input type="color" class="lg-color__swatch" id="c-wordmark" aria-label="Kolor napisu">
-                <label class="lg-color__label" for="c-wordmark-hex">Napis</label>
-                <input class="input input--sm lg-color__hex" id="c-wordmark-hex" maxlength="7" spellcheck="false">
-              </div>
-              <div class="lg-color" data-key="background">
-                <input type="color" class="lg-color__swatch" id="c-background" aria-label="Kolor tła">
-                <label class="lg-color__label" for="c-background-hex">Tło</label>
-                <input class="input input--sm lg-color__hex" id="c-background-hex" maxlength="7" spellcheck="false">
-              </div>
-            </div>
-          </fieldset>
-
-          <details class="lg-details" id="cmykPanel">
-            <summary class="lg-details__summary">Kolory do druku (CMYK)</summary>
-            <div class="lg-details__body">
-              <p class="form-helper">Wartości CMYK trafiają do plików PDF i EPS w wersji „do druku”. Domyślnie są przeliczane z kolorów RGB. Wpisz własne wartości, jeśli drukarnia albo księga znaku podaje dokładne.</p>
-              <div class="lg-cmyk" id="cmykRows"></div>
-              <button class="btn btn--ghost btn--xs" type="button" id="cmykAuto">Przelicz wszystkie z RGB</button>
-            </div>
-          </details>
-
-          <div class="lg-stack lg-stack--tight">
-            <label class="checkbox">
-              <input class="checkbox__input" type="checkbox" id="transparent">
-              <span class="checkbox__label">Przezroczyste tło</span>
+          <!-- Own file -->
+          <div class="lg-stack" id="fileControls">
+            <label class="lg-drop" id="drop">
+              <input class="lg-visually-hidden" type="file" id="fileInput"
+                     accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp">
+              <span class="lg-drop__title" id="dropTitle">Przeciągnij plik z logo albo kliknij, aby wybrać</span>
+              <span class="lg-drop__hint">SVG (zalecany), PNG, JPG lub WebP · do 15 MB</span>
             </label>
+
+            <div class="lg-file" id="fileInfo" hidden>
+              <div class="lg-file__text">
+                <span class="lg-file__name" id="fileName"></span>
+                <span class="lg-file__meta" id="fileMeta"></span>
+              </div>
+              <button class="btn btn--ghost btn--xs" type="button" id="fileRemove">Usuń</button>
+            </div>
+
+            <div class="alert alert--warning" id="fileWarnings" role="status" hidden>
+              <div class="alert__content">
+                <p class="alert__title">Uwagi do pliku</p>
+                <ul class="alert__body lg-warn-list" id="warnList"></ul>
+              </div>
+            </div>
+
+            <div class="lg-stack" id="fileOpts" hidden>
+              <fieldset class="lg-fieldset">
+                <legend class="form-label">Kolory logo</legend>
+                <label class="checkbox">
+                  <input class="checkbox__input" type="checkbox" id="mono">
+                  <span class="checkbox__label">Jeden kolor dla całego logo</span>
+                </label>
+                <div class="lg-colors" id="monoColor"></div>
+                <div class="lg-map" id="colorMap"></div>
+                <p class="form-helper" id="rasterColorNote" hidden>W plikach rastrowych można zmienić kolor tylko na jeden wspólny. Do pełnej zmiany kolorów wgraj SVG.</p>
+                <button class="btn btn--ghost btn--xs lg-align-start" type="button" id="mapReset">Przywróć oryginalne kolory</button>
+              </fieldset>
+
+              <div class="lg-stack lg-stack--tight">
+                <label class="checkbox" id="removeWhiteWrap">
+                  <input class="checkbox__input" type="checkbox" id="removeWhite">
+                  <span class="checkbox__label">Usuń białe tło z obrazu</span>
+                </label>
+                <label class="checkbox">
+                  <input class="checkbox__input" type="checkbox" id="trim">
+                  <span class="checkbox__label">Przytnij puste marginesy pliku</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Built-in devl.dev logo -->
+          <div class="lg-stack" id="devlControls">
+            <div class="form-group">
+              <label class="form-label" for="layout">Układ</label>
+              <select class="input select" id="layout"></select>
+            </div>
+
+            <fieldset class="lg-fieldset">
+              <legend class="form-label">Paleta</legend>
+              <div class="lg-presets" id="presets" role="radiogroup" aria-label="Paleta kolorów"></div>
+            </fieldset>
+
+            <fieldset class="lg-fieldset">
+              <legend class="form-label">Kolory</legend>
+              <div class="lg-colors" id="devlColors"></div>
+            </fieldset>
+
             <label class="checkbox">
               <input class="checkbox__input" type="checkbox" id="knockout">
               <span class="checkbox__label">Litera D wycięta ze znaku (jeden kolor)</span>
             </label>
+
+            <div class="form-group">
+              <label class="form-label" for="radius">Zaokrąglenie znaku <output class="lg-value" id="radiusOut" for="radius"></output></label>
+              <input type="range" class="lg-range" id="radius" min="0" max="16" step="1">
+            </div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label" for="radius">Zaokrąglenie znaku <output class="lg-value" id="radiusOut" for="radius"></output></label>
-            <input type="range" class="lg-range" id="radius" min="0" max="16" step="1">
-          </div>
+          <!-- Shared -->
+          <fieldset class="lg-fieldset">
+            <legend class="form-label">Tło</legend>
+            <label class="checkbox">
+              <input class="checkbox__input" type="checkbox" id="transparent">
+              <span class="checkbox__label">Przezroczyste tło</span>
+            </label>
+            <div class="lg-colors" id="bgColor"></div>
+          </fieldset>
 
           <div class="form-group">
             <label class="form-label" for="padding">Margines ochronny <output class="lg-value" id="paddingOut" for="padding"></output></label>
             <input type="range" class="lg-range" id="padding" min="0" max="100" step="5">
           </div>
 
-          <button class="btn btn--ghost btn--sm" type="button" id="reset">Przywróć domyślne</button>
+          <details class="lg-details" id="cmykPanel">
+            <summary class="lg-details__summary">Kolory do druku (CMYK)</summary>
+            <div class="lg-details__body">
+              <p class="form-helper">Wartości CMYK trafiają do plików PDF i EPS w wersji „do druku”. Domyślnie są przeliczane z kolorów RGB. Wpisz własne wartości, jeśli drukarnia albo księga znaku podaje dokładne.</p>
+              <div class="lg-cmyk" id="cmykRows"></div>
+              <p class="form-helper" id="cmykRasterNote" hidden>Obraz rastrowy w wielu kolorach jest przeliczany na CMYK piksel po pikselu. Własne wartości można wpisać po włączeniu opcji „Jeden kolor dla całego logo”.</p>
+              <button class="btn btn--ghost btn--xs" type="button" id="cmykAuto">Przelicz wszystkie z RGB</button>
+            </div>
+          </details>
+
+          <button class="btn btn--ghost btn--sm" type="button" id="reset">Przywróć domyślne ustawienia</button>
         </div>
       </section>
 
@@ -102,6 +145,10 @@
         <section class="card lg-preview-card" aria-label="Podgląd">
           <div class="lg-stage" id="stage">
             <div class="lg-stage__logo" id="preview"></div>
+            <div class="lg-empty" id="emptyState" hidden>
+              <p class="lg-empty__title">Wgraj plik z logo</p>
+              <p class="lg-empty__text">Przeciągnij plik SVG, PNG, JPG lub WebP w dowolne miejsce strony.</p>
+            </div>
           </div>
           <div class="card__footer lg-meta">
             <span id="dims"></span>
@@ -119,7 +166,7 @@
                 <input class="input lg-width" type="number" id="width" min="16" max="8192" step="1">
                 <div class="lg-chips" id="widthChips"></div>
               </div>
-              <p class="form-helper">PDF i EPS są wektorowe: skalują się bez utraty jakości. Plik ICO zawsze zawiera sam znak w rozmiarach 16, 32 i 48 px.</p>
+              <p class="form-helper" id="widthHelp"></p>
             </div>
 
             <h3 class="lg-group-title">Ekran (RGB)</h3>
@@ -129,7 +176,7 @@
             <p class="form-helper">Pliki SVG, PNG, JPG, WebP i ICO są zawsze w RGB, bo tak działają ekrany i przeglądarki. Do druku przekaż PDF albo EPS w CMYK.</p>
 
             <div class="lg-row lg-row--between">
-              <p class="form-helper">Paczka ZIP: każdy układ w każdym formacie (także PDF i EPS w CMYK) i zestaw favicon (ICO, SVG, 180, 192, 512 px).</p>
+              <p class="form-helper" id="zipHelp"></p>
               <button class="btn btn--primary" type="button" id="zip">Pobierz paczkę ZIP</button>
             </div>
             <p class="lg-status" id="status" role="status" aria-live="polite"></p>
@@ -140,6 +187,7 @@
   </main>
 
   <script src="logo-core.js"></script>
+  <script src="custom-source.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -56,9 +56,10 @@ scripts/
   token-audit.js            ← CI-ready token compliance checker
   generate-logos.js         ← CLI batch export of logos (SVG/PDF/EPS, RGB + CMYK)
 tools/
-  logo-generator/           ← Browser logo generator (open index.html): colours, layouts,
-                              SVG/PNG/JPG/WebP/PDF/EPS/ICO + CMYK PDF/EPS for print + ZIP.
-                              Geometry in logo-core.js
+  logo-generator/           ← Browser logo generator (open index.html): upload your own logo
+                              (SVG/PNG/JPG/WebP) or use the built-in devl.dev logo; recolour;
+                              export SVG/PNG/JPG/WebP/PDF/EPS/ICO + CMYK PDF/EPS for print + ZIP.
+                              logo-core.js (geometry, writers), custom-source.js (file import)
 ```
 
 Logo rules live in `specs/foundations/logo.md`. Never redraw the logo — export it from the generator.

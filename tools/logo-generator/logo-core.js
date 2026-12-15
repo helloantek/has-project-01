@@ -297,8 +297,183 @@
     };
   }
 
-  // ─── Serialisers ───────────────────────────────────────────────────────────
+  // ─── Generic scene utilities ───────────────────────────────────────────────
   const n = (v) => (Math.round(v * 1000) / 1000).toString();
+
+  // Bounding box from path points (control points included: a safe, slightly
+  // generous box) widened by half the stroke width.
+  function bboxOf(items) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const it of items) {
+      const hw = it.type === 'stroke' ? (it.width || 0) / 2 : 0;
+      for (const c of it.path) {
+        for (let i = 1; i < c.length; i += 2) {
+          x0 = Math.min(x0, c[i] - hw); x1 = Math.max(x1, c[i] + hw);
+          y0 = Math.min(y0, c[i + 1] - hw); y1 = Math.max(y1, c[i + 1] + hw);
+        }
+      }
+    }
+    if (!isFinite(x0)) return { x: 0, y: 0, w: 1, h: 1 };
+    return { x: x0, y: y0, w: Math.max(x1 - x0, 1e-6), h: Math.max(y1 - y0, 1e-6) };
+  }
+
+  /**
+   * Place items in a frame with clear space and an optional background.
+   * box: region of the item coordinates to show {x,y,w,h};
+   * o: { padding (% of the shorter side), transparent, background, backgroundCmyk, square }
+   */
+  function frameScene(items, box, o) {
+    o = o || {};
+    let { x, y, w, h } = box;
+    if (o.square) {
+      const s = Math.max(w, h);
+      x -= (s - w) / 2; y -= (s - h) / 2; w = h = s;
+    }
+    const pad = (Math.max(0, +o.padding || 0) / 100) * Math.min(w, h);
+    return {
+      width: w + pad * 2,
+      height: h + pad * 2,
+      title: o.title,
+      background: o.transparent ? null : o.background,
+      backgroundCmyk: o.transparent ? null : (o.backgroundCmyk || hexToCmyk(o.background)),
+      items: items.map((it) => Object.assign({}, it, { path: translate(it.path, pad - x, pad - y) })),
+    };
+  }
+
+  // ─── SVG path data → absolute M/L/C/Z ──────────────────────────────────────
+  function parsePathData(d) {
+    const s = String(d || '');
+    let i = 0;
+    const ws = () => { while (i < s.length && /[\s,]/.test(s[i])) i++; };
+    const num = () => {
+      ws();
+      const m = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/.exec(s.slice(i));
+      if (!m) throw new Error('bad number');
+      i += m[0].length;
+      return parseFloat(m[0]);
+    };
+    const flag = () => {
+      ws();
+      const ch = s[i++];
+      if (ch !== '0' && ch !== '1') throw new Error('bad flag');
+      return ch === '1';
+    };
+    const hasNum = () => { ws(); return i < s.length && /[-+.\d]/.test(s[i]); };
+
+    const out = [];
+    let cx = 0, cy = 0, sx = 0, sy = 0;     // current point, subpath start
+    let lc = null, lq = null;               // last cubic / quadratic control point
+    let cmd = null;
+    try {
+      while (true) {
+        ws();
+        if (i >= s.length) break;
+        if (/[a-zA-Z]/.test(s[i])) cmd = s[i++];
+        else if (!cmd) break;
+        else if (cmd === 'M') cmd = 'L';
+        else if (cmd === 'm') cmd = 'l';
+        const rel = cmd === cmd.toLowerCase();
+        const C = cmd.toUpperCase();
+        const ox = rel ? cx : 0, oy = rel ? cy : 0;
+        let nlc = null, nlq = null;
+        switch (C) {
+          case 'M': { cx = ox + num(); cy = oy + num(); sx = cx; sy = cy; out.push(['M', cx, cy]); break; }
+          case 'L': { cx = ox + num(); cy = oy + num(); out.push(['L', cx, cy]); break; }
+          case 'H': { cx = ox + num(); out.push(['L', cx, cy]); break; }
+          case 'V': { cy = oy + num(); out.push(['L', cx, cy]); break; }
+          case 'C': {
+            const x1 = ox + num(), y1 = oy + num(), x2 = ox + num(), y2 = oy + num();
+            cx = ox + num(); cy = oy + num();
+            out.push(['C', x1, y1, x2, y2, cx, cy]); nlc = [x2, y2]; break;
+          }
+          case 'S': {
+            const x1 = lc ? 2 * cx - lc[0] : cx, y1 = lc ? 2 * cy - lc[1] : cy;
+            const x2 = ox + num(), y2 = oy + num();
+            cx = ox + num(); cy = oy + num();
+            out.push(['C', x1, y1, x2, y2, cx, cy]); nlc = [x2, y2]; break;
+          }
+          case 'Q': case 'T': {
+            let qx, qy;
+            if (C === 'Q') { qx = ox + num(); qy = oy + num(); }
+            else { qx = lq ? 2 * cx - lq[0] : cx; qy = lq ? 2 * cy - lq[1] : cy; }
+            const x = ox + num(), y = oy + num();
+            out.push(['C', cx + (2 / 3) * (qx - cx), cy + (2 / 3) * (qy - cy),
+                           x + (2 / 3) * (qx - x), y + (2 / 3) * (qy - y), x, y]);
+            cx = x; cy = y; nlq = [qx, qy]; break;
+          }
+          case 'A': {
+            const rx = num(), ry = num(), rot = num(), large = flag(), sweep = flag();
+            const x = ox + num(), y = oy + num();
+            arcToCubics(cx, cy, rx, ry, rot, large, sweep, x, y).forEach((c) => out.push(c));
+            cx = x; cy = y; break;
+          }
+          case 'Z': { out.push(['Z']); cx = sx; cy = sy; cmd = null; break; }
+          default: throw new Error('bad command');
+        }
+        lc = nlc; lq = nlq;
+        if (C !== 'Z' && !hasNum() && i < s.length && !/[a-zA-Z]/.test(s[i])) break;
+      }
+    } catch (e) { /* keep what parsed so far, as browsers do */ }
+    return out;
+  }
+
+  // SVG elliptical arc (endpoint form) → cubic Béziers
+  function arcToCubics(x1, y1, rx, ry, phiDeg, large, sweep, x2, y2) {
+    if (x1 === x2 && y1 === y2) return [];
+    rx = Math.abs(rx); ry = Math.abs(ry);
+    if (!rx || !ry) return [['L', x2, y2]];
+    const phi = (phiDeg * Math.PI) / 180, cos = Math.cos(phi), sin = Math.sin(phi);
+    const dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
+    const x1p = cos * dx + sin * dy, y1p = -sin * dx + cos * dy;
+    const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+    if (lam > 1) { rx *= Math.sqrt(lam); ry *= Math.sqrt(lam); }
+    const num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+    const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+    let co = Math.sqrt(Math.max(0, num / den));
+    if (large === sweep) co = -co;
+    const cxp = (co * rx * y1p) / ry, cyp = (-co * ry * x1p) / rx;
+    const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
+    const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
+    const ang = (ux, uy, vx, vy) => {
+      const a = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+      return a;
+    };
+    const t1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+    let dt = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
+    if (!sweep && dt > 0) dt -= 2 * Math.PI;
+    if (sweep && dt < 0) dt += 2 * Math.PI;
+    const segs = Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-9));
+    const step = dt / segs, k = (4 / 3) * Math.tan(step / 4);
+    const pt = (t) => [cx + rx * Math.cos(t) * cos - ry * Math.sin(t) * sin,
+                       cy + rx * Math.cos(t) * sin + ry * Math.sin(t) * cos];
+    const der = (t) => [-rx * Math.sin(t) * cos - ry * Math.cos(t) * sin,
+                        -rx * Math.sin(t) * sin + ry * Math.cos(t) * cos];
+    const out = [];
+    let t = t1;
+    for (let i = 0; i < segs; i++) {
+      const a = pt(t), da = der(t), b = pt(t + step), db = der(t + step);
+      out.push(['C', a[0] + k * da[0], a[1] + k * da[1], b[0] - k * db[0], b[1] - k * db[1],
+        i === segs - 1 ? x2 : b[0], i === segs - 1 ? y2 : b[1]]);
+      t += step;
+    }
+    return out;
+  }
+
+  // m = [a, b, c, d, e, f] (SVG matrix): x' = a x + c y + e, y' = b x + d y + f
+  function transformPath(path, m) {
+    return path.map((cmd) => {
+      if (cmd[0] === 'Z') return cmd;
+      const out = [cmd[0]];
+      for (let i = 1; i < cmd.length; i += 2) {
+        const x = cmd[i], y = cmd[i + 1];
+        out.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+      }
+      return out;
+    });
+  }
+
+  // ─── Serialisers ───────────────────────────────────────────────────────────
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function pathToSvg(path) {
     return path.map((c) => c[0] + c.slice(1).map(n).join(' ')).join('');
@@ -306,19 +481,22 @@
 
   function toSVG(scene, opts) {
     const size = (opts && opts.width) || null;
+    const title = esc(scene.title || 'devl.dev');
     const attrs = size
       ? ` width="${n(size)}" height="${n(size * scene.height / scene.width)}"`
       : '';
     const parts = [];
-    parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(scene.width)} ${n(scene.height)}"${attrs} role="img" aria-label="devl.dev">`);
-    parts.push('<title>devl.dev</title>');
+    parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(scene.width)} ${n(scene.height)}"${attrs} role="img" aria-label="${title}">`);
+    parts.push(`<title>${title}</title>`);
     if (scene.background) parts.push(`<rect width="100%" height="100%" fill="${scene.background}"/>`);
     for (const it of scene.items) {
       const d = pathToSvg(it.path);
+      const op = it.opacity != null && it.opacity < 1 ? ` ${it.type === 'fill' ? 'fill' : 'stroke'}-opacity="${n(it.opacity)}"` : '';
       if (it.type === 'fill') {
-        parts.push(`<path d="${d}" fill="${it.color}"${it.evenodd ? ' fill-rule="evenodd"' : ''}/>`);
+        parts.push(`<path d="${d}" fill="${it.color}"${it.evenodd ? ' fill-rule="evenodd"' : ''}${op}/>`);
       } else {
-        parts.push(`<path d="${d}" fill="none" stroke="${it.color}" stroke-width="${n(it.width)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const ml = it.miterlimit && it.miterlimit !== 4 ? ` stroke-miterlimit="${n(it.miterlimit)}"` : '';
+        parts.push(`<path d="${d}" fill="none" stroke="${it.color}" stroke-width="${n(it.width)}" stroke-linecap="${it.linecap || 'round'}" stroke-linejoin="${it.linejoin || 'round'}"${ml}${op}/>`);
       }
     }
     parts.push('</svg>');
@@ -332,13 +510,16 @@
     return [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((c) => Math.round((c / 255) * 1000) / 1000);
   }
 
+  const CAPS = { butt: 0, round: 1, square: 2 };
+  const JOINS = { miter: 0, round: 1, bevel: 2 };
+
   // Shared PostScript-style drawing ops; dialect = 'pdf' | 'eps'
   // colorMode = 'rgb' (DeviceRGB) | 'cmyk' (DeviceCMYK, for print)
+  // Returns graphics-state entries for transparency (PDF only; EPS has none).
   function drawOps(scene, scale, dialect, colorMode) {
     const pdf = dialect === 'pdf';
     const cmyk = colorMode === 'cmyk';
     const r3 = (x) => Math.round(x * 1000) / 1000;
-    // op: 'fill' | 'stroke'
     const colorOp = (hex, q, op) => {
       if (cmyk) {
         const v = q.map((x) => r3(x / 100)).join(' ');
@@ -349,6 +530,7 @@
     };
     const W = scene.width * scale, Hh = scene.height * scale;
     const out = [];
+    const gstates = {}; // alpha → name
     const P = (x, y) => `${n(x * scale)} ${n(Hh - y * scale)}`; // flip y
     const pathOps = (path) => path.map((c) => {
       switch (c[0]) {
@@ -365,41 +547,130 @@
                    : `${col}\nnewpath 0 0 moveto ${n(W)} 0 lineto ${n(W)} ${n(Hh)} lineto 0 ${n(Hh)} lineto closepath fill`);
     }
     for (const it of scene.items) {
+      if (!it.path.length) continue;
       const q = it.cmyk || hexToCmyk(it.color);
+      const alpha = it.opacity != null && it.opacity < 1 ? r3(it.opacity) : null;
+      let pre = '', post = '';
+      if (pdf && alpha != null) {
+        const key = String(alpha);
+        if (!gstates[key]) gstates[key] = `GS${Object.keys(gstates).length}`;
+        pre = `q /${gstates[key]} gs\n`; post = '\nQ';
+      }
       if (it.type === 'fill') {
         const col = colorOp(it.color, q, 'fill');
-        out.push(pdf ? `${col}\n${pathOps(it.path)}\n${it.evenodd ? 'f*' : 'f'}`
+        out.push(pdf ? `${pre}${col}\n${pathOps(it.path)}\n${it.evenodd ? 'f*' : 'f'}${post}`
                      : `${col}\nnewpath\n${pathOps(it.path)}\n${it.evenodd ? 'eofill' : 'fill'}`);
       } else {
         const col = colorOp(it.color, q, 'stroke');
-        out.push(pdf ? `${col}\n${n(it.width * scale)} w 1 J 1 j\n${pathOps(it.path)}\nS`
-                     : `${col}\n${n(it.width * scale)} setlinewidth 1 setlinecap 1 setlinejoin\nnewpath\n${pathOps(it.path)}\nstroke`);
+        const cap = CAPS[it.linecap || 'round'], join = JOINS[it.linejoin || 'round'];
+        const ml = it.miterlimit || 4;
+        out.push(pdf ? `${pre}${col}\n${n(it.width * scale)} w ${cap} J ${join} j ${n(ml)} M\n${pathOps(it.path)}\nS${post}`
+                     : `${col}\n${n(it.width * scale)} setlinewidth ${cap} setlinecap ${join} setlinejoin ${n(ml)} setmiterlimit\nnewpath\n${pathOps(it.path)}\nstroke`);
       }
     }
-    return { W, H: Hh, body: out.join('\n') };
+    return { W, H: Hh, body: out.join('\n'), gstates };
   }
 
+  function pdfDocument(objs) {
+    // objs: array of strings or {dict, bytes:Uint8Array} (binary stream)
+    const enc = new TextEncoder();
+    const chunks = [];
+    let len = 0;
+    const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; chunks.push(b); len += b.length; };
+    push('%PDF-1.4\n');
+    const offsets = [];
+    objs.forEach((o, i) => {
+      offsets.push(len);
+      if (typeof o === 'string') push(`${i + 1} 0 obj\n${o}\nendobj\n`);
+      else {
+        push(`${i + 1} 0 obj\n<< ${o.dict} /Length ${o.bytes.length} >>\nstream\n`);
+        push(o.bytes);
+        push('\nendstream\nendobj\n');
+      }
+    });
+    const xref = len;
+    let tail = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    offsets.forEach((off) => { tail += String(off).padStart(10, '0') + ' 00000 n \n'; });
+    tail += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    push(tail);
+    const out = new Uint8Array(len);
+    let p = 0;
+    chunks.forEach((c) => { out.set(c, p); p += c.length; });
+    return out;
+  }
+
+  const pdfStr = (s) => '(' + String(s).replace(/[^\x20-\x7e]/g, '?').replace(/([()\\])/g, '\\$1') + ')';
+
   // widthPt: page width in PostScript points (1/72 in)
-  // opts.colorMode: 'rgb' (default) | 'cmyk'
+  // opts.colorMode: 'rgb' (default) | 'cmyk'. Returns a string (all ASCII).
   function toPDF(scene, widthPt, opts) {
     const mode = (opts && opts.colorMode) || 'rgb';
     const scale = (widthPt || 300) / scene.width;
-    const { W, H: Hh, body } = drawOps(scene, scale, 'pdf', mode);
+    const { W, H: Hh, body, gstates } = drawOps(scene, scale, 'pdf', mode);
+    const gs = Object.entries(gstates).map(([a, name]) => `/${name} << /Type /ExtGState /ca ${a} /CA ${a} >>`).join(' ');
+    const title = `${scene.title || 'devl.dev'} logo${mode === 'cmyk' ? ' CMYK' : ''}`;
     const objs = [
       '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(Hh)}] /Contents 4 0 R /Resources << >> >>`,
+      '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+      `<< /Title ${pdfStr(title)} /Producer (logo generator) >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(Hh)}] /Contents 5 0 R /Resources << ${gs ? `/ExtGState << ${gs} >>` : ''} >> >>`,
       `<< /Length ${body.length} >>\nstream\n${body}\nendstream`,
-      `<< /Title (devl.dev logo${mode === 'cmyk' ? ' CMYK' : ''}) /Producer (devl.dev logo generator) >>`,
     ];
-    let pdf = '%PDF-1.4\n';
-    const offsets = [];
-    objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-    const xref = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-    offsets.forEach((off) => { pdf += String(off).padStart(10, '0') + ' 00000 n \n'; });
-    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-    return pdf;
+    return new TextDecoder().decode(pdfDocument(objs));
+  }
+
+  async function deflate(bytes) {
+    if (typeof CompressionStream === 'undefined') return null;
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  /**
+   * PDF with an embedded raster image (for PNG/JPG sources).
+   * img: { width, height, rgba: Uint8ClampedArray (non-premultiplied) }
+   * opts: { colorMode: 'rgb'|'cmyk', tintCmyk?: [c,m,y,k] (single-colour art),
+   *         background?, backgroundCmyk?, title? }
+   * Returns Promise<Uint8Array>.
+   */
+  async function toPDFRaster(img, widthPt, opts) {
+    opts = opts || {};
+    const mode = opts.colorMode || 'rgb';
+    const px = img.width * img.height;
+    const comps = mode === 'cmyk' ? 4 : 3;
+    const color = new Uint8Array(px * comps);
+    const alpha = new Uint8Array(px);
+    let hasAlpha = false;
+    const tint = opts.tintCmyk ? opts.tintCmyk.map((v) => Math.round(v * 2.55)) : null;
+    for (let i = 0; i < px; i++) {
+      const r = img.rgba[i * 4], g = img.rgba[i * 4 + 1], b = img.rgba[i * 4 + 2], a = img.rgba[i * 4 + 3];
+      alpha[i] = a; if (a < 255) hasAlpha = true;
+      if (comps === 3) { color[i * 3] = r; color[i * 3 + 1] = g; color[i * 3 + 2] = b; continue; }
+      if (tint) { color.set(tint, i * 4); continue; }
+      const k = 255 - Math.max(r, g, b);
+      const f = (x) => (k >= 255 ? 0 : Math.round(((255 - x - k) / (255 - k)) * 255));
+      color[i * 4] = f(r); color[i * 4 + 1] = f(g); color[i * 4 + 2] = f(b); color[i * 4 + 3] = k;
+    }
+    const zc = await deflate(color), za = hasAlpha ? await deflate(alpha) : null;
+    const filter = zc ? '/Filter /FlateDecode' : '';
+    const W = widthPt || 300, Hh = W * img.height / img.width;
+    let bg = '';
+    if (opts.background) {
+      const q = opts.backgroundCmyk || hexToCmyk(opts.background);
+      bg = (mode === 'cmyk' ? q.map((v) => Math.round(v * 10) / 1000).join(' ') + ' k'
+                            : hexToRgb(opts.background).join(' ') + ' rg') + `\n0 0 ${n(W)} ${n(Hh)} re f\n`;
+    }
+    const content = `${bg}q ${n(W)} 0 0 ${n(Hh)} 0 0 cm /Im0 Do Q`;
+    const title = `${opts.title || 'logo'}${mode === 'cmyk' ? ' CMYK' : ''}`;
+    const objs = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+      `<< /Title ${pdfStr(title)} /Producer (logo generator) >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(Hh)}] /Contents 5 0 R /Resources << /XObject << /Im0 6 0 R >> >> >>`,
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+      { dict: `/Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /Device${mode === 'cmyk' ? 'CMYK' : 'RGB'} /BitsPerComponent 8 ${filter}${hasAlpha ? ' /SMask 7 0 R' : ''}`, bytes: zc || color },
+    ];
+    if (hasAlpha) objs.push({ dict: `/Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceGray /BitsPerComponent 8 ${filter}`, bytes: za || alpha });
+    return pdfDocument(objs);
   }
 
   function toEPS(scene, widthPt, opts) {
@@ -410,8 +681,8 @@
       '%!PS-Adobe-3.0 EPSF-3.0',
       `%%BoundingBox: 0 0 ${Math.ceil(W)} ${Math.ceil(Hh)}`,
       `%%HiResBoundingBox: 0 0 ${n(W)} ${n(Hh)}`,
-      `%%Title: devl.dev logo${mode === 'cmyk' ? ' CMYK' : ''}`,
-      '%%Creator: devl.dev logo generator',
+      `%%Title: ${String(scene.title || 'devl.dev').replace(/[^\x20-\x7e]/g, '?')} logo${mode === 'cmyk' ? ' CMYK' : ''}`,
+      '%%Creator: logo generator',
       ...(mode === 'cmyk' ? ['%%DocumentProcessColors: Cyan Magenta Yellow Black', '%%LanguageLevel: 2'] : []),
       '%%EndComments',
       'gsave',
@@ -422,7 +693,6 @@
       '',
     ].join('\n');
   }
-
   // ─── Binary containers ─────────────────────────────────────────────────────
   // ICO with embedded PNGs (supported by all modern browsers and Windows Vista+)
   function toICO(pngs /* [{size, bytes:Uint8Array}] */) {
@@ -500,5 +770,8 @@
     return out;
   }
 
-  return { PRESETS, LAYOUTS, buildScene, hexToCmyk, cmykToHex, toSVG, toPDF, toEPS, toICO, toZIP, crc32 };
+  return {
+    PRESETS, LAYOUTS, buildScene, frameScene, bboxOf, parsePathData, transformPath,
+    hexToCmyk, cmykToHex, toSVG, toPDF, toPDFRaster, toEPS, toICO, toZIP, crc32,
+  };
 });

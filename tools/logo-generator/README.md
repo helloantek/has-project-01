@@ -1,26 +1,44 @@
-# Generator logo devl.dev
+# Generator logo
 
-Narzędzie do eksportu logo devl.dev w różnych kolorach, układach i formatach plików.
-Działa w przeglądarce bez serwera, bez instalacji i bez internetu.
+Narzędzie do generowania logotypów w różnych kolorach i formatach plików, także w CMYK do druku.
+Działa w przeglądarce bez serwera, bez instalacji i bez internetu. Pliki nie są nigdzie wysyłane.
 
 ## Uruchomienie
 
 Otwórz `tools/logo-generator/index.html` w przeglądarce (dwuklik wystarczy).
 
-## Co można ustawić
+## Źródło logo
+
+**Własny plik** (domyślnie): przeciągnij plik na stronę albo kliknij pole wgrywania.
+
+| Plik | Co się dzieje | Możliwości |
+|---|---|---|
+| **SVG** (zalecany) | zamiana na ścieżki wektorowe | zmiana każdego koloru osobno albo całego logo na jeden kolor; wszystkie formaty, w tym wektorowe PDF/EPS w RGB i CMYK |
+| PNG, JPG, WebP | obraz zostaje w pikselach | jeden wspólny kolor, usunięcie białego tła, przycięcie; PDF z osadzonym obrazem (RGB lub CMYK); bez EPS |
+
+Przy imporcie SVG generator rozpoznaje kształty (`path`, `rect`, `circle`, `ellipse`, `line`,
+`polyline`, `polygon`), grupy, przekształcenia, `<use>`, style CSS i klasy, `currentColor`,
+przezroczystość i style linii. Skrypty i odwołania zewnętrzne są usuwane. Niektóre elementy
+nie są przenoszone, a generator pokazuje wtedy ostrzeżenie:
+
+- **tekst**: zamień go na krzywe przed eksportem (Illustrator: „Utwórz kontury”, Figma: „Outline”);
+- gradienty: zastępuje je pierwszy kolor gradientu;
+- osadzone obrazy, filtry, maski i ścieżki przycinające: są pomijane;
+- linie przerywane: stają się ciągłe.
+
+Wgrany plik (do 3 MB) jest zapamiętywany w przeglądarce, więc po odświeżeniu strony nie trzeba go wgrywać ponownie.
+
+**Logo devl.dev**: wbudowane logo z układami (poziomy, pionowy, sam znak, sam napis) i 6 paletami z `tokens.css`.
+
+## Wspólne ustawienia
 
 | Ustawienie | Opcje |
 |---|---|
-| Układ | poziomy (znak + nazwa), pionowy, sam znak, sam napis |
-| Paleta | 6 gotowych palet z `tokens.css` + dowolne kolory (znak, litera D, napis, tło) |
-| Tło | przezroczyste albo pełne |
-| Wycięcie | litera D wycięta ze znaku: wersja jednokolorowa, np. do grawerów i druku |
-| Zaokrąglenie znaku | 0 (kwadrat) … 8 (domyślnie) … 16 (koło) |
-| Margines ochronny | 0–100% wysokości logo |
+| Tło | przezroczyste albo pełne w wybranym kolorze |
+| Margines ochronny | 0–100% krótszego boku logo |
+| Przycięcie | usuwa puste marginesy z pliku źródłowego |
 | Szerokość rastra | 16–8192 px |
 | Kolory do druku (CMYK) | wartości C/M/Y/K dla każdego koloru: automatycznie z RGB albo wpisane ręcznie |
-
-Ustawienia zapisują się w przeglądarce (`localStorage`).
 
 ## Formaty
 
@@ -32,7 +50,7 @@ Ustawienia zapisują się w przeglądarce (`localStorage`).
 | `.webp` | raster | lekkie grafiki WWW |
 | `.pdf` | wektor RGB | dokumenty cyfrowe, prezentacje |
 | `.eps` | wektor RGB | Illustrator, edycja ekranowa |
-| `.ico` | favicon | 16/32/48 px, zawsze sam znak |
+| `.ico` | favicon | 16/32/48 px (logo wpasowane w kwadrat) |
 | `.pdf` CMYK | wektor, DeviceCMYK | druk offsetowy i cyfrowy, przekazanie do drukarni |
 | `.eps` CMYK | wektor, DeviceCMYK | Illustrator/InDesign, DTP |
 
@@ -44,14 +62,13 @@ Do druku służą PDF i EPS w wersji CMYK. Kolory są w nich zapisane wprost jak
 Wartości liczone automatycznie to proste przeliczenie z RGB i dobry punkt wyjścia. Jeśli drukarnia
 albo księga znaku podaje konkretne wartości, wpisz je w sekcji „Kolory do druku (CMYK)”.
 Ręcznie wpisane wartości są oznaczone jako „ręcznie”, a przycisk „Przelicz wszystkie z RGB” je kasuje.
-Wybór palety też zeruje ręczne wartości. Czerń w palecie „Czarny (druk)” to czysty K 100.
+Obraz rastrowy w wielu kolorach jest przeliczany na CMYK piksel po pikselu. Po włączeniu opcji „Jeden kolor” można wpisać jego dokładne CMYK.
 
-**Paczka ZIP** zawiera każdy układ we wszystkich formatach, zestaw favicon
-(`favicon.ico`, `favicon.svg`, `apple-touch-icon.png` 180 px, `icon-192.png`, `icon-512.png`),
-folder `print-cmyk/` z PDF i EPS w CMYK dla każdego układu
-oraz `settings.json` z użytymi ustawieniami.
+**Paczka ZIP** zawiera logo we wszystkich dostępnych formatach (dla logo devl.dev: każdy układ),
+folder `print-cmyk/` z PDF i EPS w CMYK, zestaw favicon (`favicon.ico`, `favicon.svg`,
+`apple-touch-icon.png` 180 px, `icon-192.png`, `icon-512.png`) oraz `settings.json` z użytymi ustawieniami.
 
-## Wiersz poleceń (formaty wektorowe)
+## Wiersz poleceń (tylko logo devl.dev, formaty wektorowe)
 
 ```bash
 node scripts/generate-logos.js                       # wszystkie palety × układy → dist/logos
@@ -62,9 +79,7 @@ node scripts/generate-logos.js --formats pdf-cmyk,eps-cmyk  # tylko pliki do dru
 
 ## Pliki
 
-- `logo-core.js`: geometria logo, przeliczanie RGB↔CMYK i zapis SVG, PDF i EPS (RGB lub CMYK), ICO oraz ZIP. Działa w przeglądarce i w Node, bez zależności.
+- `logo-core.js`: geometria logo devl.dev, czytanie ścieżek SVG, przeliczanie RGB↔CMYK i zapis SVG, PDF i EPS (RGB lub CMYK), PDF z obrazem, ICO oraz ZIP. Działa w przeglądarce i w Node, bez zależności.
+- `custom-source.js`: import własnych plików (SVG → ścieżki wektorowe; PNG/JPG/WebP → piksele).
 - `app.js`: interfejs i eksport rastrowy przez `<canvas>`.
 - `logo-generator.css`: style strony. Korzystają tylko z tokenów (`node scripts/token-audit.js --dir tools/logo-generator`).
-
-Logo jest zbudowane z krzywych, nie z fontu, więc każdy format wygląda identycznie
-niezależnie od zainstalowanych czcionek. Zasady użycia logo opisuje `specs/foundations/logo.md`.
