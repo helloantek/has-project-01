@@ -137,3 +137,4 @@ Parts:
 - [Button](./button.md) — used in `.nav__actions`
 - [Avatar](./avatar.md) — used in `.nav__actions` for signed-in user
 - [Badge](./badge.md) — used in `.sidebar-nav__badge` for counts
+- [Cognitive accessibility](../accessibility/cognitive-memory-attention.md) — memory, attention & executive-function rules for this component

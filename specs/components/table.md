@@ -155,3 +155,4 @@
 - [Button](./button.md) — row actions, pagination controls
 - [Avatar](./avatar.md) — user identity column
 - [Card](./card.md) — for non-tabular record display
+- [Cognitive accessibility](../accessibility/cognitive-memory-attention.md) — memory, attention & executive-function rules for this component

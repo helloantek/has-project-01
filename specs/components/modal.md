@@ -120,3 +120,4 @@ Drawer variant uses `.modal--drawer` on the `.modal` element.
 - [Button](./button.md) — footer actions
 - [Alert](./alert.md) — error states inside modal body
 - [Input](./input.md) — forms inside modal body
+- [Cognitive accessibility](../accessibility/cognitive-memory-attention.md) — memory, attention & executive-function rules for this component

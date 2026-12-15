@@ -133,3 +133,4 @@ Parts:
 - [Button](./button.md) — input group suffix button
 - [Alert](./alert.md) — form-level error banner above a form
 - [Modal](./modal.md) — forms are often placed inside modal bodies
+- [Cognitive accessibility](../accessibility/cognitive-memory-attention.md) — memory, attention & executive-function rules for this component

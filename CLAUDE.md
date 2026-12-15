@@ -10,6 +10,10 @@ Use **only tokens** from `tokens.css`. Run the token audit script before committ
 node scripts/token-audit.js
 ```
 
+For any new or changed **screen, flow or component behaviour**, also run the cognitive-accessibility
+review in `specs/accessibility/cognitive-memory-attention.md` (7 lenses: ORIENT, HOLD, FOCUS,
+SEQUENCE, CONFIRM, RECOVER, LEARN) and include its checklist in the design review / PR description.
+
 ---
 
 ## Project Structure
@@ -31,6 +35,8 @@ styles/
     modal.css               ← .modal, .modal-backdrop, .modal--drawer
     table.css               ← .table, .table-wrapper, .table-pagination
 specs/
+  accessibility/
+    cognitive-memory-attention.md ← Memory, attention & executive function review (EN 301 549 4.2.10)
   foundations/
     color.md                ← Color system and usage rules
     spacing.md              ← Spacing scale and rules

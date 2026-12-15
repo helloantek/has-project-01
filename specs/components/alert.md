@@ -123,3 +123,4 @@
 - [Button](./button.md) — `.alert__actions` contains buttons
 - [Badge](./badge.md) — don't use a badge where an alert is appropriate
 - [Modal](./modal.md) — for errors that block the user and require a decision
+- [Cognitive accessibility](../accessibility/cognitive-memory-attention.md) — memory, attention & executive-function rules for this component
