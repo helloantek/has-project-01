@@ -5,7 +5,7 @@
 
 ## Overview
 
-Motion in devl.dev is **functional, not decorative**. Transitions confirm state changes and guide attention. Animations must respect `prefers-reduced-motion` — `base.css` resets all durations to `0ms` when the user opts out.
+Motion in this system is **functional, not decorative**. Transitions confirm state changes and guide attention. Animations must respect `prefers-reduced-motion` — `base.css` resets all durations to `0ms` when the user opts out.
 
 All `transition`, `animation-duration`, and timing function values must come from `--duration-*` and `--ease-*` tokens.
 

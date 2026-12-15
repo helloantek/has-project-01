@@ -5,7 +5,7 @@
 
 ## Overview
 
-The devl.dev type system uses two typefaces:
+The type system uses two typefaces:
 - **Inter** — UI sans-serif for all body, UI labels, and headings
 - **JetBrains Mono** — monospace for all code, terminals, and technical identifiers
 
